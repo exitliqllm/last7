@@ -16,6 +16,20 @@
 
 **LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.8.4 *Experimental Early Access*.
 
+## Try it on your own diff (v0.8.5, experimental, macOS/Linux)
+
+[`last7 try`](https://github.com/vasabiiagent/last7/releases/tag/v0.8.5) is a read-only preview on a real `git diff` from your repository. It installs no hooks and reports character reduction, not token, cost or quota savings. Needs Python 3.10+.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh
+less install.sh            # read it first
+sh install.sh              # replaces an existing LAST7 install with v0.8.5
+cd your-repository
+~/.local/bin/last7 try
+```
+
+`~/.local/bin/last7 try --share` also prints a counts-only summary you may post to [Discussion #10](https://github.com/vasabiiagent/last7/discussions/10). Nothing is sent. Upgrading from v0.8.2 or earlier? Back up `~/.last7` first. The install instructions below still install v0.8.4, which is also experimental.
+
 <a id="install"></a>
 ## Install (free, about 20 seconds; needs Python 3.10+)
 
