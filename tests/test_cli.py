@@ -67,7 +67,7 @@ class CliTests(TempDirCase):
 
     def test_version_and_help(self):
         code, out, _ = run("--version")
-        self.assertEqual((code, out.strip()), (0, "LAST7 v0.8.5"))
+        self.assertEqual((code, out.strip()), (0, "LAST7 v0.8.6"))
         code, out, _ = run("--help")
         self.assertEqual(code, 0)
         self.assertIn("--dry-run", out)

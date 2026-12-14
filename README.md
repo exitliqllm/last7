@@ -14,18 +14,18 @@
   <a href="https://github.com/vasabiiagent/last7/graphs/contributors"><img src="https://img.shields.io/github/contributors/vasabiiagent/last7?color=FD5603&labelColor=080808" alt="Contributors"></a>
 </p>
 
-**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.8.5 *Experimental Early Access*.
+**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.8.6 *Experimental Early Access*.
 
 <a id="install"></a>
-## Install (free, about 20 seconds; macOS or Linux, Python 3.10+)
+## Install (free, about 20 seconds; macOS or Linux, Python 3.10+ and Git)
 
-No sudo.
+No sudo. Debian/Ubuntu: if creating the virtual environment fails, install the `venv` package matching the selected Python (for example `python3.13-venv`) and run the installer again.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.6/scripts/install.sh | sh
 ```
 
-Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
+Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.6/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
 
 <img src=".github/assets/onboarding.svg" alt="Onboarding: install, activate, verify, work, measure. Three states: Installed, Observing, Gateway engaged." width="100%">
 
@@ -148,7 +148,7 @@ Offline tests: `python3 -m unittest discover -s tests`. Benchmark protocol, six-
 
 ## Security, privacy, rollback
 
-Zero runtime dependencies, zero external AI requests, no telemetry. Originals are saved byte-exact (owner-only, size-capped, 7-day) for recovery. Switch off instantly: `LAST7_NO_REDUCE=1`, `LAST7_NO_GATEWAY=1`; remove per project: `last7 guard uninstall --claude --yes`. Roll back: `LAST7_REF=v0.8.1 sh scripts/install.sh`. Uninstall: `sh scripts/install.sh --uninstall` (or `pipx uninstall last7`), then `last7 guard uninstall --claude --yes` per project.
+Zero runtime dependencies, zero external AI requests, no telemetry. Originals are saved byte-exact (owner-only, size-capped, 7-day) for recovery. Switch off instantly: `LAST7_NO_REDUCE=1`, `LAST7_NO_GATEWAY=1`; remove per project: `last7 guard uninstall --claude --yes`. Roll back: `LAST7_REF=v0.8.5 sh scripts/install.sh`. Uninstall: `sh scripts/install.sh --uninstall` (or `pipx uninstall last7`), then `last7 guard uninstall --claude --yes` per project.
 
 **Older releases:** upgrade or uninstall with the v0.8.2 installer could use `~/.last7` (LAST7's data folder) as its install folder, so `--uninstall` could delete data. Back up `~/.last7` before upgrading from v0.8.2 or earlier; v0.8.3+ installs to `~/.local/share/last7`. **Known issue:** on macOS 26 the Homebrew Pythons observed (3.13.18, 3.15.2) crash pip/pipx; the installer skips them and picks e.g. python.org 3.14. Details: [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md).
 
