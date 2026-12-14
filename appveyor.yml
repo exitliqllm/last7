@@ -1,11 +1,10 @@
-# Free open-source CI mirroring .github/workflows/ci.yml (Windows + Linux).
+# Free open-source CI mirroring .github/workflows/ci.yml (Linux; Windows is deferred).
 # macOS is verified locally on the candidate commit; GitHub Actions stays intact.
 version: "{build}"
 branches:
   only: [main, /release\/.*/]
 
 image:
-  - Visual Studio 2022
   - Ubuntu2204
 
 environment:
@@ -14,8 +13,6 @@ environment:
     - PYVER: "3.13"
 
 install:
-  - cmd: set PATH=C:\Python%PYVER:.=%-x64;C:\Python%PYVER:.=%-x64\Scripts;%PATH%
-  - cmd: python -m pip install . tzdata
   - sh: |
       V=$(ls -d $HOME/venv${PYVER}* 2>/dev/null | sort -V | tail -1)
       if [ -z "$V" ]; then echo "no python $PYVER venv on image"; exit 1; fi

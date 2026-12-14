@@ -1,5 +1,6 @@
 """Mission 14.1: format-aware git diff / git log and pytest -v folding. Synthetic data only."""
 import re
+import os
 import unittest
 from pathlib import Path
 
@@ -23,6 +24,9 @@ def log(n=12):
         out += ["    body line %d %s" % (j, "x" * 80) for j in range(6)] + [""]
         out += [f" f{k}.py | {k + 1} ++" for k in range(9)] + [" 9 files changed, 45 insertions(+)", ""]
     return "\n".join(out)
+
+
+NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Git(unittest.TestCase):
@@ -96,6 +100,7 @@ class Git(unittest.TestCase):
                     checked += 1
             self.assertGreater(checked, 20)
 
+    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_hook_spill_recovers_the_original_exactly(self):
         import tempfile
         from pathlib import Path

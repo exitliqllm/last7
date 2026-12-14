@@ -14,32 +14,18 @@
   <a href="https://github.com/vasabiiagent/last7/graphs/contributors"><img src="https://img.shields.io/github/contributors/vasabiiagent/last7?color=FD5603&labelColor=080808" alt="Contributors"></a>
 </p>
 
-**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.8.4 *Experimental Early Access*.
-
-## Try it on your own diff (v0.8.5, experimental, macOS/Linux)
-
-[`last7 try`](https://github.com/vasabiiagent/last7/releases/tag/v0.8.5) is a read-only preview on a real `git diff` from your repository. It installs no hooks and reports character reduction, not token, cost or quota savings. Needs Python 3.10+.
-
-```sh
-curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh
-less install.sh            # read it first
-sh install.sh              # replaces an existing LAST7 install with v0.8.5
-cd your-repository
-~/.local/bin/last7 try
-```
-
-`~/.local/bin/last7 try --share` also prints a counts-only summary you may post to [Discussion #10](https://github.com/vasabiiagent/last7/discussions/10). Nothing is sent. Upgrading from v0.8.2 or earlier? Back up `~/.last7` first. The install instructions below still install v0.8.4, which is also experimental.
+**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.8.5 *Experimental Early Access*.
 
 <a id="install"></a>
-## Install (free, about 20 seconds; needs Python 3.10+)
+## Install (free, about 20 seconds; macOS or Linux, Python 3.10+)
 
 No sudo.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.4/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh | sh
 ```
 
-Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.4/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
+Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
 
 <img src=".github/assets/onboarding.svg" alt="Onboarding: install, activate, verify, work, measure. Three states: Installed, Observing, Gateway engaged." width="100%">
 
@@ -47,11 +33,13 @@ Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiia
 
 ```sh
 last7 doctor     # 1. checks Python, PATH and setup; prints the fix for anything off
-last7 demo       # 2. offline, synthetic, no setup
+last7 try        # 2. read-only preview on a real git diff of your repository
 last7 guard install --claude --profile adaptive   # 3. in your project: wire the Claude Code hooks
 ```
 
 Then **restart Claude Code** in that project so the hooks load.
+
+`last7 try` compares characters before and after on recent commits, checks that the original is recoverable, and installs nothing. It is not a token-savings measurement. `last7 try --share` prints a counts-only summary you may post to [Discussion #10](https://github.com/vasabiiagent/last7/discussions/10). No large diff? `last7 demo` shows a synthetic example.
 
 ### Installed is not engaged
 
@@ -135,8 +123,9 @@ More: [docs/USAGE.md](docs/USAGE.md).
 
 | Integration | Status |
 |---|---|
-| Claude Code 2.1.311 on macOS, Python 3.10+ | **Verified** live |
-| Linux / Windows | Test suite in CI; live behavior **unverified** |
+| Claude Code 2.1.311 on macOS, Python 3.10+ | **Supported**, **Verified** live |
+| Linux | **Supported**: test suite in CI; live behavior **unverified** |
+| Windows | **Deferred** to a future release: not supported and not tested in CI |
 | Other Claude Code versions | Unverified; features fail open |
 | Codex handoff text | **Experimental**, not verified live |
 | Cursor, Antigravity | **Planned**, not available |

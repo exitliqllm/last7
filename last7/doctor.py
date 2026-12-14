@@ -68,7 +68,7 @@ def gateway_checks(root: Path) -> list:
 
 
 def quick_start() -> str:
-    return "Quick start:  last7 demo   ·   last7 guard install --claude --profile adaptive   ·   last7 value   ·   last7 buy (optional)"
+    return "Quick start:  last7 try   ·   last7 guard install --claude --profile adaptive   ·   last7 value   ·   last7 buy (optional)"
 
 
 def run_checks(root: Path) -> list:

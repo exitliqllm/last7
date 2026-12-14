@@ -1,5 +1,6 @@
 """APEX precision rules: exceptional records, task terms, density gate, line-numbered omissions, advisory profile, evidence export."""
 import json
+import os
 import re
 import unittest
 from pathlib import Path
@@ -8,6 +9,9 @@ from last7 import apex, intel, quota, reduce
 from benchmarks import apex_eval
 
 NOISE = ["compiling module_%d ok in %dms" % (i, i % 7) for i in range(900)]
+
+
+NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Precision(unittest.TestCase):
@@ -67,6 +71,7 @@ def _rep(left, verdict="UNCERTAIN", state="fresh"):
 
 
 class EndToEnd(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_hook_range_recovery_permissions_and_isolation(self):
         import os, stat, tempfile
         from last7 import store
@@ -89,6 +94,7 @@ class EndToEnd(unittest.TestCase):
 
 
 class SpillIntegrity(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_tampered_same_size_or_lax_file_is_never_reused(self):
         import os, stat, tempfile
         with tempfile.TemporaryDirectory() as d:

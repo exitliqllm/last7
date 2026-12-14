@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -17,6 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DIFF = "".join("diff --git a/f%d.py b/f%d.py\nindex 1..2 100644\n--- a/f%d.py\n+++ b/f%d.py\n@@ -1,3 +1,5 @@ def fn%d():\n ctx\n-old%d\n+new%d\n+extra%d\n+extra2 %d\n" % ((i,) * 9)
                for i in range(15)) + "".join("diff --git a/n%d.py b/n%d.py\nnew file mode 100644\n--- /dev/null\n+++ b/n%d.py\n@@ -0,0 +1,60 @@\n" % (i, i, i)
                                           + "".join("+line %d %d %s\n" % (i, k, "z" * 60) for k in range(60)) for i in range(12))
+
+
+POSIX_GATEWAY = "Gateway reduction is unsupported on Windows; this test also relies on #!/bin/sh shims and POSIX signals"
 
 
 class Env(unittest.TestCase):
@@ -163,7 +167,8 @@ class Rewrite(Env):
         gateway.rewrite(self.pl(), self.proj)
         codes = [l.split(" ", 1)[1] for l in diag.read_text().splitlines()]
         self.assertEqual(codes, ["not_recognized", "not_authorized", "rewritten"])
-        self.assertEqual(oct(diag.stat().st_mode & 0o777), "0o600")
+        if os.name != "nt":   # Windows has no POSIX mode bits
+            self.assertEqual(oct(diag.stat().st_mode & 0o777), "0o600")
         self.assertNotIn(str(self.proj), diag.read_text())
 
     def test_configured_runtime_is_verified_before_every_rewrite(self):
@@ -176,7 +181,7 @@ class Rewrite(Env):
         (self.proj / ".last7" / "runtime" / "gateway.json").write_text(json.dumps({"runtime": str(rt)}))
         self.settings(allow=["Bash(git diff:*)", f"Bash({gateway.launcher(self.proj)} git diff:*)"])
         r = gateway.rewrite(self.pl(), self.proj)
-        self.assertIn(f"PYTHONPATH={rt}", r["hookSpecificOutput"]["updatedInput"]["command"])
+        self.assertIn(f"PYTHONPATH={shlex.quote(str(rt))}", r["hookSpecificOutput"]["updatedInput"]["command"])
         with open(rt / "last7" / "gateway.py", "a") as fh:
             fh.write("\n# tampered\n")
         self.assertIsNone(gateway.rewrite(self.pl(), self.proj))                                       # configured but not matching: stand down
@@ -200,6 +205,20 @@ class Rewrite(Env):
 
 
 class Execution(Env):
+    def test_run_works_where_posix_process_apis_are_missing(self):
+        handlers = {}
+        fake_signal = mock.Mock(spec=["signal", "SIGINT", "SIGTERM"], SIGINT=2, SIGTERM=15)
+        fake_signal.signal.side_effect = handlers.__setitem__
+        proc = mock.Mock(stdout=mock.Mock(), stderr=mock.Mock())
+        proc.wait.side_effect = lambda: handlers[15](15, None) or 1
+        fake_os = mock.Mock(spec=["environ", "read"], environ=os.environ, read=mock.Mock(return_value=b""))
+        with mock.patch.object(gateway, "signal", fake_signal), mock.patch.object(gateway, "os", fake_os), \
+                mock.patch.object(gateway.subprocess, "Popen", return_value=proc), mock.patch.object(gateway.store, "project_root", lambda _c=None: self.proj):
+            self.assertEqual(gateway.run(["git", "diff"], io.BytesIO(), io.BytesIO()), 1)
+        self.assertEqual(sorted(handlers), [2, 15])
+        proc.terminate.assert_called()
+
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_runs_once_keeps_exit_status_and_small_output_is_byte_exact(self):
         code, out, err = self.go("git diff a b", "tiny\n", rc=0)
         self.assertEqual((code, out, err, self.calls()), (0, b"tiny\n", b"oops\n", 1))
@@ -208,6 +227,7 @@ class Execution(Env):
         code, _, _ = self.go("git diff a b", "x", rc=129)
         self.assertEqual(code, 129)
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_large_diff_is_reduced_once_and_recoverable_byte_for_byte(self):
         code, out, err = self.go("git diff review-base review-head", DIFF)
         self.assertEqual((code, err, self.calls()), (0, b"oops\n", 1))
@@ -223,6 +243,7 @@ class Execution(Env):
         self.assertIn(str(self.proj), str(spill))
         self.assertIsNone(reduce.post({"tool_name": "Bash", "tool_response": {"stdout": view, "stderr": ""}}, self.proj))   # no double compression
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_failed_pytest_keeps_every_failure_and_the_exit_status(self):
         ls = ["t/test_m.py::test_%d PASSED [%3d%%]" % (i, i % 100) for i in range(400)]
         for i in (17, 233):
@@ -240,11 +261,13 @@ class Execution(Env):
         self.assertEqual(spill.read_bytes(), raw.encode())
         self.assertEqual(self.calls(), 1)
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_failed_unstructured_output_is_never_previewed(self):
         raw = "".join("fatal: line %d %s\n" % (i, "x" * 60) for i in range(400))
         code, out, _ = self.go("git log -5", raw, rc=128)
         self.assertEqual((code, out), (128, raw.encode()))
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_kill_switch_storage_failure_and_overflow_deliver_the_original(self):
         with mock.patch.dict(os.environ, {gateway.KILL_ENV: "1"}):
             self.assertEqual(self.go("git diff a b", DIFF)[1], DIFF.encode())
@@ -255,6 +278,7 @@ class Execution(Env):
             code, out, _ = self.go("git diff a b", DIFF)
         self.assertEqual((code, out), (0, DIFF.encode()))
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_view_carries_the_original_hash_and_keeps_the_notice_last(self):
         import hashlib
         _, out, _ = self.go("git diff a b", DIFF)
@@ -262,6 +286,7 @@ class Execution(Env):
         self.assertIn("[LAST7 gateway: original %d bytes, sha256 %s]" % (len(DIFF.encode()), hashlib.sha256(DIFF.encode()).hexdigest()), view)
         self.assertTrue(view.rstrip().rsplit("\n", 1)[1].startswith("[LAST7 reduced"))
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_fail_open_events_are_reported_with_a_code_and_never_change_stdout_or_status(self):
         import hashlib
         from last7 import store
@@ -292,6 +317,7 @@ class Execution(Env):
         self.assertIn(b"delivered unmodified (", err)
         self.assertNotIn(str(self.d).encode(), err)                                 # codes only: no paths
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_ordinary_declines_are_silent(self):
         with mock.patch.dict(os.environ, {gateway.KILL_ENV: "1"}):
             self.assertEqual(self.go("git diff a b", DIFF)[2], b"oops\n")
@@ -308,6 +334,7 @@ class Execution(Env):
             o, e = io.BytesIO(), io.BytesIO()
             self.assertEqual(gateway.run(["git", "diff", "a"], o, e, cwd=str(self.proj)), 127)
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_sigterm_reaches_the_original_and_the_status_follows(self):
         (self.bin / "git").write_text('#!/bin/sh\necho "$0" >> "$COUNT"\nsleep 30\n')
         env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
@@ -354,6 +381,7 @@ class EndToEnd(Env):
     """Mission 16.3: the installed console entrypoint answers a real PreToolUse payload; the host-accepted rewritten command, run through a shell,
     must deliver a view below the host's persist limit for a dense diff just above it (live: 31,540 chars was delivered untouched, then persisted by the host)."""
 
+    @unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
     def test_entrypoint_hook_response_executes_and_reduces_a_just_over_limit_dense_diff(self):
         out = "".join("diff --git a/src/m%d.py b/src/m%d.py\nindex 1..2 100644\n--- a/src/m%d.py\n+++ b/src/m%d.py\n@@ -1,5 +1,40 @@ def f()\n c\n-removed_%d_marker\n" % ((f,) * 5)
                       + "".join("+added line %d of file %d %s\n" % (i, f, "q" * 20) for i in range(40)) for f in range(16))

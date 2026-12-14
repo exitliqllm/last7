@@ -1,0 +1,2 @@
+# Arena fixtures are SHA-256 pinned: never convert their line endings on checkout.
+benchmarks/challenges/** -text

@@ -222,7 +222,7 @@ def _diag(root, code):
         f = store.runtime_dir(root) / "gateway.diag"
         if f.is_symlink() or (f.exists() and f.stat().st_size > 2048):
             return
-        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0), 0o600)   # absent on Windows; symlinks are rejected above
         with os.fdopen(fd, "a") as fh:
             fh.write("%d %s\n" % (time.time(), code))
     except Exception:  # noqa: BLE001
@@ -279,6 +279,16 @@ def _pump(fd, out, buf, st):
             buf.clear()
 
 
+def _signal_group(proc, sig):
+    try:
+        if hasattr(os, "killpg"):
+            os.killpg(proc.pid, sig)
+        else:   # Windows: no process groups to signal; end the original command itself
+            proc.terminate()
+    except OSError:
+        pass
+
+
 def run(tokens, out=None, err=None, cwd=None):
     """Execute the recognized original exactly once; return its exit status. Output is reduced only when that is safe."""
     out, err = out or sys.stdout.buffer, err or sys.stderr.buffer
@@ -298,22 +308,17 @@ def run(tokens, out=None, err=None, cwd=None):
 
     def forward(sig, _frame):
         stop.append(sig)
-        try:
-            os.killpg(proc.pid, sig)
-        except OSError:
-            pass
-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(sig, forward)
+        _signal_group(proc, sig)
+    for sig in ("SIGINT", "SIGTERM", "SIGHUP"):   # Windows has no SIGHUP
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), forward)
     bufs, sts = ([], []), ({"n": 0, "over": False}, {"n": 0, "over": False})
     threads = [threading.Thread(target=_pump, args=(p.fileno(), o, b, s), daemon=True) for p, o, b, s in zip((proc.stdout, proc.stderr), (out, err), bufs, sts)]
     for t in threads:
         t.start()
     rc = proc.wait()
     if stop:   # cancelled: stragglers of the original command must not keep the pipes (and the host) waiting
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
+        _signal_group(proc, getattr(signal, "SIGKILL", None))
     for t in threads:
         t.join()
     proc.stdout.close()

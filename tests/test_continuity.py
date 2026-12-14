@@ -89,4 +89,4 @@ class ReleaseTests(unittest.TestCase):
 
     def test_version(self):
         from last7 import __version__
-        self.assertEqual(__version__, "0.8.4")
+        self.assertEqual(__version__, "0.8.5")

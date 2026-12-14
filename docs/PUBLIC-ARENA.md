@@ -8,7 +8,7 @@ Same task, different engines: Native Claude, RTK, Context Mode, LAST7, any other
 ## Protocol
 
 1. **Pick one workload** and use it for every arm. Never rank different workloads together.
-2. **Arms:** Native (no tool), Native Optimized (your best manual settings, described), and each tool you test, with versions. LAST7: `curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.4/scripts/install.sh | sh`, then `last7 doctor` ([README](../README.md)). A Gateway only engages when `last7 doctor` says so; report what was engaged.
+2. **Arms:** Native (no tool), Native Optimized (your best manual settings, described), and each tool you test, with versions. LAST7: `curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.5/scripts/install.sh | sh`, then `last7 doctor` ([README](../README.md)). A Gateway only engages when `last7 doctor` says so; report what was engaged.
 3. **Repeat in pairs**, alternating order, same model and effort, fresh session per trial. One pair is an anecdote; say how many you ran.
 4. **Record** per trial: tool and version; model and effort; OS; workload; task correctness (and how checked); provider tokens (input, output, cache read, cache write); cost, labeled **actual** or **estimated**; completion time; tool calls and repeated operations; recovery reads and output integrity; five-hour and weekly consumption **only when genuinely measurable**.
 5. **Disclose** cache conditions, shared-account quota activity, and any other confounder.

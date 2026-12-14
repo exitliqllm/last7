@@ -11,6 +11,9 @@ from unittest import mock
 from last7 import believer, pay, reduce, value
 
 ROOT = Path(__file__).resolve().parent.parent
+NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
+
+
 class Tty(io.StringIO):
     def isatty(self):
         return True
@@ -28,13 +31,14 @@ class Env(unittest.TestCase):
 class FailClosedAndIsolated(Env):
     def test_payment_or_badge_failure_cannot_affect_the_engine(self):
         for mod in ("reduce", "gateway", "guard", "optimizer", "apex", "quota", "store", "intel", "usage"):
-            self.assertNotRegex((ROOT / "last7" / f"{mod}.py").read_text(), r"\bpay\b.*import|import pay|from \. import .*\bpay\b", mod)
-            src = (ROOT / "last7" / f"{mod}.py").read_text()
+            self.assertNotRegex((ROOT / "last7" / f"{mod}.py").read_text(encoding="utf-8"), r"\bpay\b.*import|import pay|from \. import .*\bpay\b", mod)
+            src = (ROOT / "last7" / f"{mod}.py").read_text(encoding="utf-8")
             self.assertNotRegex(src, r"believer|value\b.*import|import value|funding", mod)
         with mock.patch.dict(os.environ, {"LAST7_CONFIG_DIR": "/nonexistent/readonly"}):
             self.assertIsNone(believer.badge_line())
             self.assertEqual(value.invitation({"measured": {"optimized_operations_with_retained_original": 99, "recovery_integrity": {"failed": 0}}}, Tty()) != [], True)   # unwritable state: still no exception
 
+    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_no_commercial_text_in_model_facing_output(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve(); (root / ".git").mkdir()
@@ -102,20 +106,20 @@ class FreeProduct(Env):
             pass
         for w in (c["warning"] for c in pay.page_config()["networks"].values()):
             self.assertIn("recovery is not guaranteed", w)
-        self.assertNotRegex((ROOT / "last7" / "pay_page.html").read_text(), r"cannot be recovered|unlock(s)? nothing")
+        self.assertNotRegex((ROOT / "last7" / "pay_page.html").read_text(encoding="utf-8"), r"cannot be recovered|unlock(s)? nothing")
         self.assertIn("TKQSYggt9xt3aR7qZogEbavr9vsQ9hCVsb", r.stdout)   # the owner-confirmed TRC20 address (default network)
         self.assertIn("0xDCb31ba2AE43CFc365E05619067b684482cf00Fd", r.stdout)   # BEP20 alternative, owner-confirmed
 
     def test_license_dependencies_and_no_gating_code(self):
-        self.assertIn("MIT License", (ROOT / "LICENSE").read_text())
-        py = (ROOT / "pyproject.toml").read_text()
+        self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        py = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn("dependencies = []", py)
         for f in (ROOT / "last7").glob("*.py"):
-            self.assertNotRegex(f.read_text(), r"is_believer|require_license|activation[_ ]key|trial_expired|premium_only", f.name)
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"is_believer|require_license|activation[_ ]key|trial_expired|premium_only", f.name)
 
 
 class InstallScript(unittest.TestCase):
-    sh = (ROOT / "scripts" / "install.sh").read_text()
+    sh = (ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
 
     def test_script_is_valid_and_never_weakens_tls_or_uses_sudo(self):
         import subprocess
@@ -125,6 +129,7 @@ class InstallScript(unittest.TestCase):
         self.assertIn("mac_ver", self.sh)                      # skips Pythons whose pip cannot verify certificates on macOS
         self.assertIn("--uninstall", self.sh); self.assertIn("LAST7_REF", self.sh)
 
+    @unittest.skipIf(os.name == "nt", "install.sh is POSIX-only: it expects a venv bin/ folder and /-rooted paths")
     def test_upgrade_is_transactional_and_data_is_separate(self):
         import os, subprocess, tempfile
         t = Path(tempfile.mkdtemp()); home = t / "h"; (home / ".last7").mkdir(parents=True); (home / ".last7" / "key").write_text("k")
@@ -132,23 +137,23 @@ class InstallScript(unittest.TestCase):
         env = {**os.environ, "HOME": str(home), "LAST7_HOME": str(dest), "LAST7_BIN": str(t / "bin"), "LAST7_SRC": str(t / "nonexistent-src")}
         r = subprocess.run(["sh", str(ROOT / "scripts" / "install.sh")], env=env, capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)                                  # failed upgrade...
-        self.assertEqual((dest / "OLD").read_text(), "old")                   # ...restores the previous install
+        self.assertEqual((dest / "OLD").read_text(encoding="utf-8"), "old")                   # ...restores the previous install
         self.assertFalse(Path(str(dest) + ".prev").exists())
-        self.assertEqual((home / ".last7" / "key").read_text(), "k")          # data untouched
+        self.assertEqual((home / ".last7" / "key").read_text(encoding="utf-8"), "k")          # data untouched
         for bad in (str(home), str(home / ".last7"), "/"):
             r = subprocess.run(["sh", str(ROOT / "scripts" / "install.sh")], env={**env, "LAST7_HOME": bad}, capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0); self.assertIn("refusing", r.stderr)
         r = subprocess.run(["sh", str(ROOT / "scripts" / "install.sh"), "--uninstall"], env={**env, "LAST7_HOME": str(dest)}, capture_output=True, text=True)
-        self.assertEqual((home / ".last7" / "key").read_text(), "k"); self.assertFalse(dest.exists())
+        self.assertEqual((home / ".last7" / "key").read_text(encoding="utf-8"), "k"); self.assertFalse(dest.exists())
 
     def test_script_default_ref_matches_the_release_version(self):
         from last7 import __version__
         self.assertIn(f'LAST7_REF:-v{__version__}', self.sh)
-        self.assertIn(f"/v{__version__}/scripts/install.sh", (ROOT / "README.md").read_text())
+        self.assertIn(f"/v{__version__}/scripts/install.sh", (ROOT / "README.md").read_text(encoding="utf-8"))
 
 
 class Landing(unittest.TestCase):
-    html = (ROOT / "site" / "index.html").read_text()
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
 
     def test_structure_pricing_and_transparency(self):
         for n in range(1, 9):
@@ -179,14 +184,14 @@ class Landing(unittest.TestCase):
         self.assertEqual((round(e.rel(n, l, "cost_per_accepted_usd"), 1), round(e.rel(n, l, "mean_total_tokens"), 1), round(e.rel(n, l, "mean_wall_s"), 1)), (-25.6, -34.6, -32.9))
         for s in ("25.6%", "34.6%", "32.9%", "$0.0726", "$0.0540", "105,689", "69,087", "14 &rarr; 10", "28.6%", "~1.40"):
             self.assertIn(s, self.html)
-        page = (ROOT / "last7" / "pay_page.html").read_text()   # the payment page repeats the same verified figures with their limits
+        page = (ROOT / "last7" / "pay_page.html").read_text(encoding="utf-8")   # the payment page repeats the same verified figures with their limits
         for s in ("−25.6%", "−34.6%", "−32.9%", "$0.0726 → $0.0540", "105,689 → 69,087", "23.4 s → 15.7 s", "14 → 10", "one workload family", "Not a universal claim", "unmeasured", "not established"):
             self.assertIn(s, page)
 
 
 class Readme(unittest.TestCase):
     def test_product_first_free_install_and_honest_matrix(self):
-        r = (ROOT / "README.md").read_text()
+        r = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertLess(r.index("## Install (free"), r.index("Optional: pay $5 only if LAST7 earns it"))
         for s in ("last7 buy", "BEP20", "not proof of who sent it", "Planned", "Unverified", "Verified", "pipx uninstall last7", "guard uninstall", "nothing in installation or execution asks for payment"):
             self.assertIn(s, r)

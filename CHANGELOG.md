@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Platform scope: macOS and Linux are supported; Windows is deferred to a future release. CI no longer runs Windows jobs, and the Windows installation instructions were removed from the usage guide.
+- `guard exec` no longer assumes POSIX-only process APIs (`SIGHUP`, `killpg`), and Gateway diagnostics no longer assume `O_NOFOLLOW`. This does not make Windows supported.
+- Tests read repository files as UTF-8, and hash-pinned arena fixtures keep their line endings on checkout.
+
+## 0.8.5 - Instant preview
+
+- Added `last7 try`: a read-only preview of the reducer on a real `git diff` of your repository (last 1, 3, 10 or 30 commits; committed changes only). No hooks, permission changes, AI calls or network requests. Numbers are shown only after a temporary copy of the original matches byte for byte; the copy is then deleted.
+- `last7 try --share` prints a counts-only summary you may post to Discussion #10. Nothing is sent.
+- It reports character reduction, **not** measured token, cost or quota savings.
+- No reducer, Gateway, benchmark or payment changes.
+- Limitation: `last7 try` removes its temporary copy of the diff on normal exit, errors and Ctrl-C. If the process is terminated or force-killed (SIGTERM, SIGKILL, power loss), an owner-only copy may remain in a `tmp*` folder in the system temporary directory until you or the OS remove it.
+- Known limitation (installer unchanged in this release): on Debian or Ubuntu without `python3-venv`, `install.sh` can pick a system Python that cannot create a virtual environment and stops with an error. Install the matching `python3.X-venv` package and run it again.
+- Known issue (also in earlier releases): on Windows recovery cannot be verified, so output is not reduced and `last7 try` shows no result; the CI Windows jobs fail.
+
 ## 0.8.4 - Gateway engagement fix
 
 - Root cause (reproduced offline against the real installed runtime and the project's own hook config): the installed `last7` launcher enters through `cli.main`, whose `guard hook` handler ignored `--reduce` and `--gateway`; only `python -m last7` honored them. The hook therefore exited 0 with no output and no `gateway.diag`, so the Gateway never ran and PostToolUse reduction was also off. Rules, hooks, command recognition and permissions were all correct. Fixed by forwarding both flags (still ignored with `--observe-only`). Regression test drives the console-script entry. No permission, sandbox or fail-open behavior changed.

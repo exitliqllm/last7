@@ -26,9 +26,9 @@ def _context_args(p: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="last7",
-        description=f"{TAGLINE} Start with last7 init, then last7 live and last7 report. "
+        description=f"{TAGLINE} Start with last7 try (read-only preview), then last7 doctor. "
                     "Run last7 alone for intelligence status. Workflows: preserve, continue, share.",
-        epilog="More commands: status, preserve, continue, share, handoff, record, snapshot, timeline, rewind, replay, timemachine-demo, demo, support, buy, value, believer, receipt, checkpoint, checkpoints, resume, doctor, kit, settings, uninstall, guard, mission, bench "
+        epilog="More commands: try, status, preserve, continue, share, handoff, record, snapshot, timeline, rewind, replay, timemachine-demo, demo, support, buy, value, believer, receipt, checkpoint, checkpoints, resume, doctor, kit, settings, uninstall, guard, mission, bench "
                "(see `last7 <cmd> --help`)",
     )
     p.add_argument("--version", action="version", version=f"LAST7 v{__version__}")
@@ -245,6 +245,9 @@ def main(argv: Optional[list] = None) -> int:
     if argv[0] == "value":
         from . import value
         return value.run(argv[1:])
+    if argv[0] == "try":
+        from . import trial
+        return trial.run(argv[1:])
     if argv[0] == "buy":
         from . import pay
         return pay.run(argv[1:])

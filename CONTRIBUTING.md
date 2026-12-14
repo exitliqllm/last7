@@ -22,7 +22,7 @@ python3 -m last7 bench
 
 1. One focused change; add or update tests (`tests/`). Heuristic changes need a
    synthetic fixture in `last7/bench.py` for both the detection and a false-positive case.
-2. All tests pass on your machine; CI covers Linux, macOS and Windows on Python 3.10 and 3.13.
+2. All tests pass on your machine; CI covers Linux and macOS on Python 3.10 and 3.13. Windows support is deferred to a future release.
 3. Update `CHANGELOG.md` and docs for user-visible changes.
 4. Do not commit `.last7/`, `LAST7.md`, or local Claude settings.
 

@@ -133,13 +133,13 @@ Only history recorded *after* your first snapshot is recoverable. `.env`, key an
 
 ```sh
 # With pipx (recommended)
-pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.4
+pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.5
 last7 status --demo           # offline synthetic demo, no setup
 last7 init                    # in your project: enable local Claude Code usage observation
 last7                         # your intelligence status
 
 # Without pipx: run straight from source
-git clone --branch v0.8.4 https://github.com/vasabiiagent/last7.git
+git clone --branch v0.8.5 https://github.com/vasabiiagent/last7.git
 cd last7 && python3 -m last7 timemachine-demo
 ```
 
@@ -153,7 +153,7 @@ last7 replay --open           # or: last7 replay --share
 last7 rewind <id>             # preview; add --to ../restored --yes to recover
 ```
 
-Add `.last7/` to your `.gitignore` if you track a custom ignore policy (LAST7 also self-ignores it). Windows: use `py -3 -m last7 ...` for the source route.
+Add `.last7/` to your `.gitignore` if you track a custom ignore policy (LAST7 also self-ignores it).
 ### Also in LAST7
 
 - **Context recovery and agent handoffs:** `last7 checkpoint --goal "..." --next "..."`, then `last7 resume` in the next session or agent. Notes are labelled unsigned and untrusted.
@@ -167,16 +167,16 @@ To install into a dedicated virtual environment:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install git+https://github.com/vasabiiagent/last7.git@v0.8.4
+.venv/bin/python -m pip install git+https://github.com/vasabiiagent/last7.git@v0.8.5
 .venv/bin/last7 init
 ```
 
-On Windows use `py -3 -m venv .venv` and the executables in `.venv\Scripts\`, such as `.venv\Scripts\last7.exe`.
+macOS and Linux are the supported platforms. Windows support is deferred to a future release.
 
-Examples pin the v0.8.4 tag. Drop `@v0.8.4` to track the default branch:
+Examples pin the v0.8.5 tag. Drop `@v0.8.5` to track the default branch:
 
 ```sh
-pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.4
+pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.5
 ```
 
 Update with `pipx install --force git+https://github.com/vasabiiagent/last7.git@<newer-tag>` or the virtual environment's `python -m pip install --upgrade git+https://github.com/vasabiiagent/last7.git@v0.8.1`. After relocating or replacing an environment, rerun `last7 init` to update the launcher path.
@@ -205,7 +205,7 @@ The demo is a controlled demonstration, not a live agent session, and it measure
 
 **Evidence status, stated plainly.** The benchmark harness is validated; economic benefit is **not** proven. In the four-session A/B run on one task, all sessions passed independent acceptance, and LAST7 produced zero advisories and zero interventions because the task gave it nothing to act on. The first arm-A session had a cold cache (10,140 cache-creation tokens against about 3,950 in the other three), which accounts for its higher estimated cost; the warm sessions cost the same within $0.0004, plus about 0.8 to 0.9 s of hook time for LAST7. There is **no live evidence that the circuit breaker prevents cost**, and no competitor was tested. [Methodology, results and limitations](docs/RELEASE-0.8.0.md)
 
-**Early adopters wanted.** Try it on real work and share privacy-safe evidence (counts, estimated costs and outcomes, never code, prompts or paths): see [how to contribute evidence](docs/RELEASE-0.8.0.md#contribute-evidence). Install the pre-release with `pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.4` (see Quick start).
+**Early adopters wanted.** Try it on real work and share privacy-safe evidence (counts, estimated costs and outcomes, never code, prompts or paths): see [how to contribute evidence](docs/RELEASE-0.8.0.md#contribute-evidence). Install the pre-release with `pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.5` (see Quick start).
 
 ### v0.8.1 (experimental): faster hooks, clearer breaker guidance
 
