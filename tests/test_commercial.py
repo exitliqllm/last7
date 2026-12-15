@@ -146,6 +146,50 @@ class InstallScript(unittest.TestCase):
         r = subprocess.run(["sh", str(ROOT / "scripts" / "install.sh"), "--uninstall"], env={**env, "LAST7_HOME": str(dest)}, capture_output=True, text=True)
         self.assertEqual((home / ".last7" / "key").read_text(encoding="utf-8"), "k"); self.assertFalse(dest.exists())
 
+    @unittest.skipIf(os.name == "nt", "install.sh is POSIX-only")
+    def test_venv_preflight(self):
+        import subprocess, sys
+        # Limit discovery to our candidates, including on hosts with framework Pythons.
+        script = re.sub(r"^for c in .*; do$", "for c in first second; do", self.sh, flags=re.M)
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            dest = home / "install"
+            dest.mkdir()
+            (dest / ".last7-venv").touch()
+            (dest / "old").touch()
+            data = home / ".last7"
+            data.mkdir()
+            (data / "config").write_text("keep")
+            env = {"HOME": tmp, "PATH": tmp + os.pathsep + os.defpath, "LAST7_HOME": str(dest),
+                   "REAL_PYTHON": sys.executable, "LAST7_SRC": str(home / "missing")}
+            # Run the real probe with a module missing. Stop at venv creation, before pip.
+            def make_candidate(name, missing):
+                candidate = home / name
+                candidate.write_text(f'''#!/bin/sh
+if [ "$1" = -m ]; then echo {name} > "$HOME/attempt"; exit 1; fi
+exec "$REAL_PYTHON" -I -c 'import sys
+for module in ("venv", "ensurepip"):
+    sys.modules[module] = None if module == "{missing}" else type(sys)(module)
+exec(sys.stdin.read())'
+''')
+                candidate.chmod(0o700)
+
+            make_candidate("first", "ensurepip")
+            make_candidate("second", "venv")
+            result = subprocess.run(["sh"], input=script, env=env, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((home / "attempt").exists(), result.stderr)
+            self.assertIn(f"python{sys.version_info.major}.{sys.version_info.minor}-venv", result.stderr)
+            self.assertTrue((dest / "old").exists())
+            self.assertEqual((data / "config").read_text(), "keep")
+
+            # Only the second interpreter now has both modules.
+            make_candidate("second", "")
+            result = subprocess.run(["sh"], input=script, env=env, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)  # deliberate stop
+            self.assertEqual((home / "attempt").read_text().strip(), "second")
+            self.assertTrue((dest / "old").exists())
+
     def test_script_default_ref_matches_the_release_version(self):
         from last7 import __version__
         self.assertIn(f'LAST7_REF:-v{__version__}', self.sh)

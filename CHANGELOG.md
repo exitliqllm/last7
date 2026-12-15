@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The installer skips Python builds missing `venv` or `ensurepip`. If no candidate works, it suggests the matching Debian/Ubuntu venv package before moving an existing installation (#16).
+
 ## 0.8.6 - Platform scope and compatibility fixes
 
 - macOS and Linux are the supported platforms. Windows is deferred to a future release; CI no longer runs Windows jobs, and the Windows installation instructions were removed from the usage guide.

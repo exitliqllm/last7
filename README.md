@@ -19,7 +19,7 @@
 <a id="install"></a>
 ## Install (free, about 20 seconds; macOS or Linux, Python 3.10+ and Git)
 
-No sudo. Debian/Ubuntu: if creating the virtual environment fails, install the `venv` package matching the selected Python (for example `python3.13-venv`) and run the installer again.
+No sudo. Debian/Ubuntu: if creating the virtual environment fails, install the `venv` package matching the selected Python (for example `python3.13-venv`) and run the installer again. The installer in this checkout (`sh scripts/install.sh`) skips Python builds missing `venv` or `ensurepip` before changing an existing installation; the pinned v0.8.6 script below does not.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.8.6/scripts/install.sh | sh
