@@ -31,6 +31,12 @@ def build(cmd: str) -> argparse.ArgumentParser:
         p.add_argument("--reduce", action="store_true",
                        help="EXPERIMENTAL: shrink large successful Bash output shown to the model; the full output "
                             "is kept in an owner-only, size-capped, expiring .last7/runtime/spill file")
+        p.add_argument("--reduce-tools-classic", action="store_true",
+                       help="EXPERIMENTAL: also shrink log-like Read results and long same-file Grep match runs (frozen FC-03.3 behavior; never code, config, "
+                            "ranged, sensitive or unknown-schema output); the original stays recoverable and sha256-verified in the spill")
+        p.add_argument("--reduce-tools-adaptive", action="store_true",
+                       help="EXPERIMENTAL: like --reduce-tools-classic, but each result passes an economic gate (size floor, saving estimate, recovery "
+                            "circuit breaker). The default floor is high; see docs/USAGE.md. Choose one policy, not both")
         p.add_argument("--profile", choices=("standard", "adaptive", "survival"), help="opt-in operating profile. standard: only the flags you give. adaptive: --reduce and --gateway. "
                        "survival: adaptive plus --inject-context and a progress checkpoint at 85%% measured usage (unless --checkpoint-at is given). "
                        "Profiles only choose existing opt-in LAST7 hooks: they never change your model, effort, permissions or task")
@@ -130,11 +136,20 @@ def _agents() -> int:
     return 0
 
 
+def _rt_policy(a, hook=False):
+    if a.reduce_tools_classic and a.reduce_tools_adaptive:
+        if hook:
+            return None   # a hook never fails the agent: conflicting flags mean no tool reduction
+        raise ValueError("choose one of --reduce-tools-classic or --reduce-tools-adaptive")
+    return "classic" if a.reduce_tools_classic else "adaptive" if a.reduce_tools_adaptive else None
+
+
 def _guard(a, root: Path) -> int:
     if a.action == "hook":
         out = guard.handle_hook(_read_stdin(), inject=a.inject_context, observe_only=a.observe_only,
                                 verify_reads=a.optimize and not a.observe_only,
-                                reduce=a.reduce and not a.observe_only, gateway=a.gateway and not a.observe_only)
+                                reduce=a.reduce and not a.observe_only, gateway=a.gateway and not a.observe_only,
+                                reduce_tools=_rt_policy(a, hook=True) if not a.observe_only else None)
         if out:
             print(out)
         return 0
@@ -180,7 +195,7 @@ def _guard(a, root: Path) -> int:
             if a.checkpoint_at is None:
                 a.checkpoint_at = 85.0
         plan = guard.plan_install(root, a.shared, a.replace_statusline, a.checkpoint_at, a.inject_context,
-                                  optimize=a.optimize, reduce=a.reduce, gateway=a.gateway)
+                                  optimize=a.optimize, reduce=a.reduce, gateway=a.gateway, reduce_tools=_rt_policy(a))
     except ValueError as exc:
         print(f"error: {clean(str(exc), 200)}", file=sys.stderr)
         return EXIT_WRITE

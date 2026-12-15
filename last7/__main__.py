@@ -1,6 +1,6 @@
 import sys
 
-_HOOK_FLAGS = {"--inject-context", "--observe-only", "--optimize", "--reduce", "--gateway"}
+_HOOK_FLAGS = {"--inject-context", "--observe-only", "--optimize", "--reduce", "--reduce-tools-classic", "--reduce-tools-adaptive", "--gateway"}
 
 
 def _hook_fast(argv):
@@ -14,7 +14,8 @@ def _hook_fast(argv):
     out = guard.handle_hook(raw, inject="--inject-context" in flags, observe_only="--observe-only" in flags,
                             verify_reads="--optimize" in flags and "--observe-only" not in flags,
                             reduce="--reduce" in flags and "--observe-only" not in flags,
-                            gateway="--gateway" in flags and "--observe-only" not in flags)
+                            gateway="--gateway" in flags and "--observe-only" not in flags,
+                            reduce_tools=(None if "--observe-only" in flags else "classic" if "--reduce-tools-classic" in flags else "adaptive" if "--reduce-tools-adaptive" in flags else None))
     if out:
         print(out)
     return 0

@@ -133,13 +133,13 @@ Only history recorded *after* your first snapshot is recoverable. `.env`, key an
 
 ```sh
 # With pipx (recommended)
-pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.6
+pipx install git+https://github.com/vasabiiagent/last7.git@v0.9.0
 last7 status --demo           # offline synthetic demo, no setup
 last7 init                    # in your project: enable local Claude Code usage observation
 last7                         # your intelligence status
 
 # Without pipx: run straight from source
-git clone --branch v0.8.6 https://github.com/vasabiiagent/last7.git
+git clone --branch v0.9.0 https://github.com/vasabiiagent/last7.git
 cd last7 && python3 -m last7 timemachine-demo
 ```
 
@@ -167,21 +167,24 @@ To install into a dedicated virtual environment:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install git+https://github.com/vasabiiagent/last7.git@v0.8.6
+.venv/bin/python -m pip install git+https://github.com/vasabiiagent/last7.git@v0.9.0
 .venv/bin/last7 init
 ```
 
 Installing from a Git URL needs Git. macOS and Linux are the supported platforms. Windows support is deferred to a future release.
 
-Examples pin the v0.8.6 tag. Drop `@v0.8.6` to track the default branch:
+Examples pin the v0.9.0 tag. Drop `@v0.9.0` to track the default branch:
 
 ```sh
-pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.6
+pipx install git+https://github.com/vasabiiagent/last7.git@v0.9.0
 ```
 
 Update with `pipx install --force git+https://github.com/vasabiiagent/last7.git@<newer-tag>` or the virtual environment's `python -m pip install --upgrade git+https://github.com/vasabiiagent/last7.git@<newer-tag>`. After relocating or replacing an environment, rerun `last7 init` to update the launcher path.
 
 Run `last7 uninstall --dry-run` in each configured project, then `last7 uninstall` to approve project integration removal. Run `pipx uninstall last7` to remove the package, or use `python -m pip uninstall last7` inside the installation environment. Checkpoints, reports and locally recorded observations are kept.
+
+### v0.9.0 (experimental): Read/Grep reduction policies
+`last7 guard install --reduce --reduce-tools-classic` or `--reduce-tools-adaptive` (not both). Classic reduces log-like Read results of 12,000+ characters and long same-file Grep runs. Adaptive adds an economic gate: floor `LAST7_REDUCE_MIN_CHARS` (default 100,000, which stock Claude Code never returns, so set it deliberately, for example 20000 for a trial), preserved error-like matches, `Read <file> offset=n limit=m` recovery recipes and a recovery circuit breaker (state in `.last7/runtime/econ.json`). Results so far are mixed: see `docs/EVIDENCE-0.9.0.md` before enabling either.
 
 ### Optimizer (opt-in, advisory)
 
@@ -205,7 +208,7 @@ The demo is a controlled demonstration, not a live agent session, and it measure
 
 **Evidence status, stated plainly.** The benchmark harness is validated; economic benefit is **not** proven. In the four-session A/B run on one task, all sessions passed independent acceptance, and LAST7 produced zero advisories and zero interventions because the task gave it nothing to act on. The first arm-A session had a cold cache (10,140 cache-creation tokens against about 3,950 in the other three), which accounts for its higher estimated cost; the warm sessions cost the same within $0.0004, plus about 0.8 to 0.9 s of hook time for LAST7. There is **no live evidence that the circuit breaker prevents cost**, and no competitor was tested. [Methodology, results and limitations](docs/RELEASE-0.8.0.md)
 
-**Early adopters wanted.** Try it on real work and share privacy-safe evidence (counts, estimated costs and outcomes, never code, prompts or paths): see [how to contribute evidence](docs/RELEASE-0.8.0.md#contribute-evidence). Install the current Early Access version with `pipx install git+https://github.com/vasabiiagent/last7.git@v0.8.6` (see Quick start).
+**Early adopters wanted.** Try it on real work and share privacy-safe evidence (counts, estimated costs and outcomes, never code, prompts or paths): see [how to contribute evidence](docs/RELEASE-0.8.0.md#contribute-evidence). Install the current Early Access version with `pipx install git+https://github.com/vasabiiagent/last7.git@v0.9.0` (see Quick start).
 
 ### v0.8.1 (experimental): faster hooks, clearer breaker guidance
 

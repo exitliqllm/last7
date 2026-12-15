@@ -1,0 +1,9 @@
+{
+ "policies": {
+  "classic_reduce_tools.py_sha256": "ca06fddcd908986781e07ae72b6052aa0026e153b57f219d7387c003d30edd6b",
+  "adaptive_reduce_tools.py_sha256": "1e1a42ec3f05b73ba0d3936feccb6fd5fb39a8f64d465269bdd55f02cbdebaad",
+  "classic_guard.py_sha256": "4ad3d923de707aefb87a7b487c1205bff64050ab5ad63b8a04633dc4d7772f9a",
+  "adaptive_guard.py_sha256": "80701e4c7d042bea39c177505d52f4f5f3a573013212d5523fe8fb0c3d177525"
+ },
+ "note": "Build hashes of the frozen benchmark arms B (Classic, FC-03.3) and C (Adaptive, FC-04.4) before the FC-06.2 policy split."
+}
