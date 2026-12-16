@@ -4,6 +4,13 @@
 
 - The installer skips Python builds missing `venv` or `ensurepip`. If no candidate works, it suggests the matching Debian/Ubuntu venv package before moving an existing installation (#16).
 
+## 0.9.0 - Experimental Early Access: opt-in Read/Grep reduction policies
+
+- New opt-in Read/Grep reduction policies: `--reduce-tools-classic` (frozen FC-03.3 behavior) and `--reduce-tools-adaptive` (economic gate, preserved error matches, exact recovery recipes, local circuit breaker). Choose one; both are off by default.
+- Default behavior is unchanged from 0.8.6: no new hook, event field or launcher resolution without a policy flag. Pinned by `tests/test_default_parity.py`.
+- Adaptive's default floor (100,000 characters) is above Claude Code's observed tool-output limits, so it does not engage without `LAST7_REDUCE_MIN_CHARS`; install prints a warning.
+- Measured economics are mixed and workload-specific; see `docs/EVIDENCE-0.9.0.md`. No universal savings, Fable, Codex or quota claims.
+
 ## 0.8.6 - Platform scope and compatibility fixes
 
 - macOS and Linux are the supported platforms. Windows is deferred to a future release; CI no longer runs Windows jobs, and the Windows installation instructions were removed from the usage guide.
