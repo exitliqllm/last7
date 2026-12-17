@@ -7,10 +7,12 @@ PREV=${PREV_REF:-v0.9.0}
 T=$(mktemp -d); T=$(cd "$T" && pwd -P); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/home" "$T/shim" "$T/proj"
 VER=$(python -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-ln -s "$(python -c 'import sys; print(sys.executable)')" "$T/shim/python$VER"
+# the installer takes the newest interpreter it finds: hide the runner's other Pythons so the matrix version is the one tested
+for v in 3 3.15 3.14 3.13 3.12 3.11 3.10; do printf '#!/bin/sh\nexit 1\n' > "$T/shim/python$v"; chmod +x "$T/shim/python$v"; done
+ln -sf "$(python -c 'import sys; print(sys.executable)')" "$T/shim/python$VER"
 export HOME="$T/home" LAST7_HOME="$T/dest" LAST7_BIN="$T/bin"
 PATH="$T/shim:/usr/bin:/bin"; export PATH
-install() { LAST7_REF="$1" LAST7_SRC="$2" sh "$ROOT/scripts/install.sh" >"$T/log" 2>&1 || { cat "$T/log"; exit 1; }; grep "installed (Python $VER)" "$T/log"; }
+install() { LAST7_REF="$1" LAST7_SRC="$2" sh "$ROOT/scripts/install.sh" >"$T/log" 2>&1 || { cat "$T/log"; exit 1; }; grep "installed (Python $VER)" "$T/log" || { echo "expected Python $VER:"; cat "$T/log"; exit 1; }; }
 
 echo "== install $PREV"; install "$PREV" ""
 echo "== upgrade to this tree"; install "$PREV" "$ROOT"
