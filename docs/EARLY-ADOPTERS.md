@@ -10,7 +10,7 @@ Goal: find out whether real work contains waste LAST7 can remove. In every measu
 
 ## How to take part
 
-1. Install v0.9.0 and run `last7 guard install --claude --optimize`. Intervention is off; add `last7 guard intervene --on` only if you want to test the circuit breaker.
+1. Install v0.9.1 and run `last7 guard install --claude --optimize`. Intervention is off; add `last7 guard intervene --on` only if you want to test the circuit breaker.
 2. Work normally for at least a few real sessions. Do not set up loops or artificial failures.
 3. Run `last7 guard status --json`. Read it and remove anything you do not want to share.
 4. Optionally add: agent and model, rough session cost from your provider, and whether the task succeeded. Never include code, prompts, paths or secrets.

@@ -17,7 +17,7 @@ NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill
 
 def _payload(root, stdout, name="PostToolUse", tool="Bash", **resp):
     return json.dumps({"session_id": "s1", "hook_event_name": name, "cwd": str(root), "tool_name": tool,
-                       "tool_input": {"command": "make"}, "tool_use_id": "t1",
+                       "tool_input": {"command": "pytest"}, "tool_use_id": "t1",
                        "tool_response": {"stdout": stdout, "stderr": "", "interrupted": False, **resp}})
 
 

@@ -132,7 +132,7 @@ class Tools(unittest.TestCase):
     def test_bash_reduction_unchanged_and_now_records_stats(self):
         stdout = "\n".join(f"compiling module_{i} ok" for i in range(900))
         raw = json.dumps({"session_id": "s1", "hook_event_name": "PostToolUse", "cwd": str(self.root), "tool_name": "Bash",
-                          "tool_input": {"command": "make"}, "tool_response": {"stdout": stdout, "stderr": "", "interrupted": False}})
+                          "tool_input": {"command": "pytest"}, "tool_response": {"stdout": stdout, "stderr": "", "interrupted": False}})
         out = json.loads(guard.handle_hook(raw, reduce=True, now=1000.0))
         self.assertIn("[LAST7 reduced", out["hookSpecificOutput"]["updatedToolOutput"]["stdout"])
         ev = [e for e in store.session_events(self.root, "s1") if e.get("tool") == "Bash"][0]
