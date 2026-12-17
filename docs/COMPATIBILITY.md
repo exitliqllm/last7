@@ -31,6 +31,17 @@ One historical Claude Code session recorded a reuse advisory and a reply contain
 - Codex usage monitoring: UNSUPPORTED (no verified local usage source). Cursor: handoff only.
 - Rate-limit fields are provided by Claude Code only for some subscription plans, so readings may be absent even in an interactive session.
 
+## macOS (CI verified, after v0.9.1)
+
+| Runner | Architecture | Python |
+|---|---|---|
+| `macos-15` | Apple Silicon arm64 | 3.10, 3.13 |
+| `macos-15-intel` | Intel x86_64 | 3.10, 3.13 |
+
+Verified on each: the test suite, and `scripts/ci-lifecycle.sh`: install 0.9.0, upgrade, a failed upgrade that keeps the previous install, the `--reduce` hook under bash and zsh (PATH resolution, native pass-through, exact recovery, owner-only file), rollback, uninstall, and no Claude or shell configuration written to the home directory.
+
+Not verified in CI: a live Claude Code session (one host check of 2.1.348 on macOS was done by hand), other macOS releases, and the Claude Code sandbox.
+
 ## v0.9.1: Bash reducer integrity fix
 
 - The hook reduces allowlisted commands only (`git diff`, `git log`, `pytest`, `python -m pytest`, `python -m unittest` and `cat` of one file); everything else passes through unchanged. Host check on Claude Code 2.1.348, macOS, covered an earlier build of this fix, not the allowlist. Other hosts and versions: unverified.
