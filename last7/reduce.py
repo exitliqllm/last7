@@ -334,7 +334,6 @@ def reduce(text, ref, limit=4000, structured=True, command=None):
 import hashlib
 import json
 import os
-import shlex
 import time
 from pathlib import Path
 
@@ -420,27 +419,24 @@ def stamp(view, text):
     return head + line + sep + notice if sep else view + line
 
 
-_JOINS = {">", ">>", "<", ">&", "&>"}   # redirections: still one program's output
-_NESTED = {"sh", "bash", "zsh", "dash", "ksh", "fish", "eval", "xargs", "-exec", "-execdir"}   # run further commands from their arguments
+_PATH = r"[A-Za-z0-9_./][A-Za-z0-9_./-]*"
+_WRAPPED = re.compile(r"(?:cd %s && )?(.*?)(?: 2>&1)?" % _PATH)
+_CAT = re.compile(r"cat %s" % _PATH)   # one file: a view shaped by one file's content must not cover a second one
+_UNITTEST = re.compile(r"python3? -m unittest(?: discover)?(?: -v| -q| [A-Za-z_][A-Za-z0-9_.]*)*")
 
 
 def single_command(cmd):
-    """True only when `cmd` is provably one command, optionally after `cd DIR &&`. A view shaped for one program's output would hide what
-    the others printed, so anything chained, piped, grouped, substituted, nested in another shell, multi-line or unparseable is False.
-    A program or script that itself prints several things still counts as one command."""
-    if not isinstance(cmd, str) or "\n" in cmd.strip() or "`" in cmd or "$(" in cmd:
+    """Allowlist. True only for a command written exactly as one of: `git diff|log` or `pytest` in the Gateway's grammar, `python -m unittest`, or
+    `cat ONEFILE`, optionally after `cd DIR && ` and before ` 2>&1`. Anything else stays native: quoting, variables, substitutions, operators,
+    wrappers, scripts and unknown programs. A shell alias, function or PATH shim using one of these names cannot be seen from here."""
+    if not isinstance(cmd, str):
         return False
-    try:
-        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
-        lex.whitespace_split, lex.commenters = True, ""
-        tokens = list(lex)
-    except ValueError:
+    m = _WRAPPED.fullmatch(cmd.strip())
+    if not m:
         return False
-    if tokens[:1] == ["cd"] and tokens[2:3] == ["&&"]:
-        tokens = tokens[3:]
-    if not tokens or tokens[0] in ("source", ".") or tokens[0].startswith("$") or any(os.path.basename(t) in _NESTED for t in tokens):
-        return False
-    return all(t in _JOINS or not set(t) <= set("();<>|&") for t in tokens)
+    body = m.group(1)
+    from . import gateway   # imported here: gateway imports this module
+    return bool(_CAT.fullmatch(body) or _UNITTEST.fullmatch(body) or gateway.parse(body))
 
 
 def post(payload, root, now=None):

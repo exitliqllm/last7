@@ -31,7 +31,11 @@ One historical Claude Code session recorded a reuse advisory and a reply contain
 - Codex usage monitoring: UNSUPPORTED (no verified local usage source). Cursor: handoff only.
 - Rate-limit fields are provided by Claude Code only for some subscription plans, so readings may be absent even in an interactive session.
 
-## v0.9.1: Bash reducer integrity fix\n\n- The hook reduces single commands only; chained, piped and nested-shell commands pass through unchanged. Host check of the fix: Claude Code 2.1.348, macOS (one chained and one single `git log -p`). Other hosts and versions: unverified.\n\n## v0.9.0: Read/Grep reduction policies (experimental, opt-in)
+## v0.9.1: Bash reducer integrity fix
+
+- The hook reduces allowlisted commands only (`git diff`, `git log`, `pytest`, `python -m pytest`, `python -m unittest` and `cat` of one file); everything else passes through unchanged. Host check on Claude Code 2.1.348, macOS, covered an earlier build of this fix, not the allowlist. Other hosts and versions: unverified.
+
+## v0.9.0: Read/Grep reduction policies (experimental, opt-in)
 - VERIFIED LIVE (Claude Code 2.1.311, macOS, Sonnet 5.5 Ultracode, one dynamic worker): Classic and Adaptive reduce Read and Grep output with verified SHA-256 stamps and parent/worker attribution. Economics are workload-specific and mixed (`docs/EVIDENCE-0.9.0.md`).
 - TESTED WITH FIXTURES only: recovery by file read, the circuit breaker, Python 3.10 syntax (the suite itself ran on 3.14).
 - NOT VERIFIED: other models including Fable, other Claude Code versions, Windows, Codex.

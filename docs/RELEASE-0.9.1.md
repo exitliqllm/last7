@@ -6,11 +6,15 @@ Upgrade if you use `last7 guard install --reduce`.
 A chained command such as `git log -p; ls` could be shown as a `git log` summary without the later commands' output. The full original was saved locally, but the model was not shown that anything from `ls` existed.
 
 ## What changed
-- Only a single command is reduced (`cd DIR &&` and redirections allowed). Chains, pipes, groups, substitutions, multi-line commands and nested shells are delivered unchanged.
+- The hook reduces only commands on an allowlist: `git diff`, `git log`, `pytest`, `python -m pytest`, `python -m unittest` and `cat` of one file. Arguments must match the Gateway's plain grammar; `cd DIR && ` before and ` 2>&1` after are allowed.
+- Everything else is delivered unchanged: quoting, variables, substitutions, pipes, chains, wrappers, nested shells, scripts and unknown programs.
 - Line counts in reduced views count original lines only, and `git log` views claim files-changed summaries only when present.
 
 ## What to expect
-Pipelines and chains now reach the model in full. A script or program that itself prints several kinds of output still counts as one command. Failed commands are not reduced by the hook, as before.
+Much less is reduced than in 0.9.0. Builds, scripts, `grep`, `ls` and pipelines now reach the model in full. Failed commands are not reduced by the hook, as before.
+
+## Limits
+LAST7 sees the command text, not how your shell resolves it: an alias, function or PATH shim named like an allowed command cannot be detected. Test runners can print output from your own project code.
 
 ## Recovery
 The retained file is byte-for-byte what the host delivered to LAST7. Claude Code may remove a trailing newline before the hook receives the output, so it can differ from the program's raw output by that newline.

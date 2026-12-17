@@ -1,7 +1,8 @@
-import shlex
+import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from last7 import reduce
@@ -40,20 +41,36 @@ class Compound(unittest.TestCase):
         self.assertFalse((self.d / ".last7").exists())
 
     def test_single_command_is_still_reduced_and_recoverable(self):
-        for command in ["git log -p", "cd %s && git log -p" % shlex.quote(str(self.d))]:
+        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % self.d]:
             out, got = self.run_hook(command)
             view = got["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             self.assertLess(len(view), len(out) // 2)
             self.assertIn(out, [p.read_text() for p in self.d.glob(".last7/runtime/spill/*.txt")])
 
-    def test_classification(self):
-        for c in ["git log -p", "cd /a && git log -p", "git log -p 2>&1", "grep 'a;b' f", "pytest > out.txt"]:
-            self.assertTrue(reduce.single_command(c), c)
-        for c in ["git log -p | head -50", "a | b", "a |& b", "sh -c 'a; b'", "bash -c 'a'", "/bin/zsh -lc 'a; b'", "env X=1 bash -c 'a'", "eval 'a; b'",
-                  "source x.sh", ". x.sh", "$CMD", "xargs -I_ cat _", r"find . -exec cat {} +", "cat <(a)", "a; b", "a && b", "a || b", "a & b", "a\nb", "(a; b) | tail", "echo $(a; b)", "echo `a`", "{ a; b; }", "git log a#b; ls",
-                  "cat <<EOF\nx\nEOF", "echo 'unterminated", "cd /a; b", "", None]:
-            self.assertFalse(reduce.single_command(c), repr(c))
+    def test_wrappers_scripts_and_dynamic_commands_stay_native(self):
+        both = "git log -p; cat calc.py"
+        (self.d / "wrap.sh").write_text("#!/bin/sh\n%s\n" % both)
+        (self.d / "wrap.sh").chmod(0o755)
+        (self.d / "both.py").write_text('import os\nos.system("%s")\n' % both)
+        (self.d / "Makefile").write_text("both:\n\t@%s\n" % both)
+        with mock.patch.dict(os.environ, {"SHELL": "/bin/sh"}):
+            for command in ['env "$SHELL" -c "%s"' % both, 'env $SHELL -c "%s"' % both, 'nice "$SHELL" -c "%s"' % both, 'nohup "$SHELL" -c "%s"' % both,
+                            './wrap.sh -c "%s"' % both, "./wrap.sh", "python3 both.py", "make both"]:
+                out, got = self.run_hook(command)
+                self.assertIn("MARKER_APPENDED", out, command)
+                self.assertIsNone(got, command)
+        self.assertFalse((self.d / ".last7").exists())
 
+    def test_allowlist(self):
+        for c in ["git log -p", "git diff", "git diff review-base review-head", "git log --stat -5", "cd /a && git log -p", "git log -p 2>&1", "cat report",
+                  "cd a/b && cat ./x.log 2>&1", "pytest", "pytest -q tests/test_a.py", "python3 -m pytest -x", "python3 -m unittest -v", "python -m unittest discover -q"]:
+            self.assertTrue(reduce.single_command(c), c)
+        for c in ['env "$SHELL" -c "a; b"', "su -c 'a; b'", "ssh host 'a; b'", "busybox ash -c 'a'", "timeout 5 git log -p", "nice git log -p", "sudo git diff",
+                  "command git log", "X=1 git log", "/usr/bin/git log", "git -c alias.x=!ls x", "git x", "git log --exec=ls", "git log -p | head -50", "git log > f",
+                  "cat a b", "cat *", "cat -n a", "cat $F", "cat <(a)", "python3 run.py", "python3 -c 'print()'", "make", "npm test", "./wrap.sh",
+                  "unknown-wrapper git log -p", "g log", "sh -c 'a'", "eval git log", "xargs git log", "echo $(a)", "echo `a`", "a; b", "a && b", "a\nb",
+                  "git log\nls", "cd $D && git log", "cd -P /a && git log", "cd /a && ls && git log", "git log && ls", "", None]:
+            self.assertFalse(reduce.single_command(c), repr(c))
 
 if __name__ == "__main__":
     unittest.main()
