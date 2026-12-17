@@ -75,11 +75,11 @@ class Structured(unittest.TestCase):
             root = Path(d).resolve()
             (root / ".git").mkdir()
             t = records()
-            r = reduce.post({"tool_name": "Bash", "tool_response": {"stdout": t, "stderr": "", "interrupted": False}}, root)
+            r = reduce.post({"tool_name": "Bash", "tool_input": {"command": "cat report"}, "tool_response": {"stdout": t, "stderr": "", "interrupted": False}}, root)
             v = r["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             self.assertEqual(Path(v.rsplit("Full output: ", 1)[1].rstrip("]")).read_text(), t)
             with mock.patch.object(reduce, "_structured_view", side_effect=RuntimeError):
-                self.assertIsNone(reduce.post({"tool_name": "Bash", "tool_response": {"stdout": t, "stderr": "", "interrupted": False}}, root))
+                self.assertIsNone(reduce.post({"tool_name": "Bash", "tool_input": {"command": "cat report"}, "tool_response": {"stdout": t, "stderr": "", "interrupted": False}}, root))
 
     def test_column_factoring_is_lossless_and_decodes(self):
         from collections import Counter

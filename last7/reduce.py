@@ -49,6 +49,10 @@ def _outliers(recs, top, ncol):
     return found
 
 
+class _Note(str):
+    """A line LAST7 generated, as opposed to one of the original's: never counted as a line shown."""
+
+
 def _table(ls):
     """Columnar view of repeated key=value records: every record outside the dominant class (and any with diagnostic words or
     a rare value of a low-cardinality field) is kept in full, in order, as one table; the dominant class is counted. None if the
@@ -98,7 +102,7 @@ def _table(ls):
     for i in sorted(keep | set(others)):
         if i in recs:
             if not head:
-                out.append(head_ + "]")
+                out.append(_Note(head_ + "]"))
                 head = True
             out.append(" ".join([str(i + 1), *(cells[i][c][len(pref.get(c, "")):] for c in range(len(names)) if c not in const)]))
             table_rows.append(out[-1])
@@ -106,7 +110,7 @@ def _table(ls):
             out.append(ls[i])
     if any(len(r.split()) != len(cols) + 1 for r in table_rows):
         return None   # fail open: a row that does not decode one-to-one with the header
-    out.insert(0, _FOLD_NOTE % (len(recs) - len(keep), top, "rows") + " Shown rows are listed by line number n.")
+    out.insert(0, _Note(_FOLD_NOTE % (len(recs) - len(keep), top, "rows") + " Shown rows are listed by line number n."))
     return out
 
 
@@ -122,11 +126,11 @@ def _fold_tests(ls):
             run += 1
             continue
         if run:
-            out.append("[... %d '%s' test lines omitted ...]" % (run, top[0][0]))
+            out.append(_Note("[... %d '%s' test lines omitted ...]" % (run, top[0][0])))
             run = 0
         out.append(l)
     if run:
-        out.append("[... %d '%s' test lines omitted ...]" % (run, top[0][0]))
+        out.append(_Note("[... %d '%s' test lines omitted ...]" % (run, top[0][0])))
     return out
 
 
@@ -224,11 +228,11 @@ def _git_diff(ls):
         out += head + [("%s%d: %s" % (body[x][0], nums[x], body[x][1:])) if nums[x] and body[x][:1] in "+- " else body[x] for x in sorted(keep)]
         n = len(body) - len(keep)
         if n:
-            out.append("[... %d lines omitted in this file (context, blank or comment-only, repeated shape, over budget); the file is lines %d-%d of the full output ...]"
-                       % (n, b0 - len(head) + 1, end))
+            out.append(_Note("[... %d lines omitted in this file (context, blank or comment-only, repeated shape, over budget); the file is lines %d-%d of the full output ...]"
+                             % (n, b0 - len(head) + 1, end)))
     if sum(1 for l in out if _DIFFHDR.match(l)) != len(starts):
         return None
-    out.insert(0, "[LAST7: kept lines are prefixed with their line number: new-file for '+' and ' ', old-file for '-'; omitted lines are counted in each omission note]")
+    out.insert(0, _Note("[LAST7: kept lines are prefixed with their line number: new-file for '+' and ' ', old-file for '-'; omitted lines are counted in each omission note]"))
     return out
 
 
@@ -241,7 +245,7 @@ def _git_log(ls):
     def flush():
         out.extend(run[:LOG_STAT_KEEP])
         if len(run) > LOG_STAT_KEEP:
-            out.append("[... %d more file stat lines omitted; the summary line below counts them ...]" % (len(run) - LOG_STAT_KEEP))
+            out.append(_Note("[... %d more file stat lines omitted; the summary line below counts them ...]" % (len(run) - LOG_STAT_KEEP)))
         run.clear()
     for l in ls:
         if _STATLINE.match(l):
@@ -251,18 +255,20 @@ def _git_log(ls):
             out.append(l)
     flush()
     if sum(len(l) + 1 for l in out) > 0.4 * sum(len(l) + 1 for l in ls):   # message bodies dominate: keep each commit's header and subject only
-        out, body, subj = [], 0, False
+        out, subj, summaries = [], False, False
         for l in ls:
             if _COMMIT.match(l):
                 subj = False
-            if _COMMIT.match(l) or l.startswith(("Author:", "Date:", "Merge:")) or re.match(r" .+\| +(?:\d+|Bin)\b", l) is None and re.match(r"\s*\d+ files? changed", l):
+            summary = not l.startswith(" " * 4) and re.match(r" \d+ files? changed", l) is not None
+            if _COMMIT.match(l) or l.startswith(("Author:", "Date:", "Merge:")) or summary:
                 out.append(l)
+                summaries |= summary
             elif l.startswith("    ") and not subj:
                 out.append(l)
                 subj = True
-            elif l.strip():
-                body += 1
-        out.append("[... %d message-body and file-stat lines omitted; each commit's header, subject and files-changed summary are kept ...]" % body)
+        omitted = len(ls) - len(out) - (not ls[-1])   # every original line not shown, blank ones included
+        out.append(_Note("[... %d original lines omitted (message bodies, file stats and patches); each commit's header%s kept ...]"
+                         % (omitted, ", subject and files-changed summary are" if summaries else " and subject are")))
     return out if sum(1 for l in out if _COMMIT.match(l)) == sum(1 for l in ls if _COMMIT.match(l)) else None
 
 
@@ -279,7 +285,7 @@ def _structured_view(text, ls, ref):
     body = "\n".join(out)
     if len(body) > share * len(text) and not (len(text) > HOST_LIMIT and len(body) + 400 < HOST_LIMIT):   # above the host limit a view that fits under it beats the host's preview, whatever the ratio
         return False if share >= 0.5 else None   # git views that do not shrink enough are delivered untouched (the generic preview drops identifiers)
-    return body + "\n[LAST7 reduced successful output: %d of %d chars shown, %d of %d lines. Full output: %s]" % (len(body), len(text), len(out), len(ls), ref)
+    return body + "\n[LAST7 reduced successful output: %d of %d chars shown, %d of %d lines. Full output: %s]" % (len(body), len(text), sum(not isinstance(l, _Note) for l in out), len(ls) - text.endswith("\n"), ref)
 
 
 def reduce(text, ref, limit=4000, structured=True, command=None):
@@ -328,6 +334,7 @@ def reduce(text, ref, limit=4000, structured=True, command=None):
 import hashlib
 import json
 import os
+import shlex
 import time
 from pathlib import Path
 
@@ -413,6 +420,29 @@ def stamp(view, text):
     return head + line + sep + notice if sep else view + line
 
 
+_JOINS = {">", ">>", "<", ">&", "&>"}   # redirections: still one program's output
+_NESTED = {"sh", "bash", "zsh", "dash", "ksh", "fish", "eval", "xargs", "-exec", "-execdir"}   # run further commands from their arguments
+
+
+def single_command(cmd):
+    """True only when `cmd` is provably one command, optionally after `cd DIR &&`. A view shaped for one program's output would hide what
+    the others printed, so anything chained, piped, grouped, substituted, nested in another shell, multi-line or unparseable is False.
+    A program or script that itself prints several things still counts as one command."""
+    if not isinstance(cmd, str) or "\n" in cmd.strip() or "`" in cmd or "$(" in cmd:
+        return False
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+        lex.whitespace_split, lex.commenters = True, ""
+        tokens = list(lex)
+    except ValueError:
+        return False
+    if tokens[:1] == ["cd"] and tokens[2:3] == ["&&"]:
+        tokens = tokens[3:]
+    if not tokens or tokens[0] in ("source", ".") or tokens[0].startswith("$") or any(os.path.basename(t) in _NESTED for t in tokens):
+        return False
+    return all(t in _JOINS or not set(t) <= set("();<>|&") for t in tokens)
+
+
 def post(payload, root, now=None):
     """Hook output dict rewriting a large, successful, plain-text Bash result, or None (fail open)."""
     try:
@@ -430,6 +460,8 @@ def post(payload, root, now=None):
         if _foreign_rewriter_possible(root):
             return None
         cmd = (payload.get("tool_input") or {}).get("command")
+        if not single_command(cmd):
+            return None
         if reduce(text, "", 0, command=cmd) is None:
             return None
         path = _spill(root, text, time.time() if now is None else now)

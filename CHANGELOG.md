@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1 - Output integrity fix for the Bash reducer
+
+- Fixed: with `--reduce`, a chained command such as `git log -p; ls` could be shown as a `git log` summary that silently left out the later commands' output. The complete original was still saved, but the view did not show it.
+- The hook now reduces only a single command (optionally after `cd DIR &&`, with redirections). Chained, piped, grouped, substituted, multi-line, unparseable and nested-shell (`sh -c`, `bash -c`, `eval`, `xargs`, `find -exec`) commands are delivered unchanged.
+- Fixed: the "lines shown" count no longer includes lines LAST7 generated, the omitted-line count now covers every omitted line, and a `git log` view mentions files-changed summaries only when the output has them.
+- Behavior change: commands that were reduced before, such as pipelines, are no longer reduced, so those results reach the model in full.
+- No new features. No token, cost, quota or speed improvement is claimed.
+
 ## 0.9.0 - Experimental Early Access: opt-in Read/Grep reduction policies
 
 - New opt-in Read/Grep reduction policies: `--reduce-tools-classic` (frozen FC-03.3 behavior) and `--reduce-tools-adaptive` (economic gate, preserved error matches, exact recovery recipes, local circuit breaker). Choose one; both are off by default.

@@ -14,7 +14,7 @@
   <a href="https://github.com/vasabiiagent/last7/graphs/contributors"><img src="https://img.shields.io/github/contributors/vasabiiagent/last7?color=FD5603&labelColor=080808" alt="Contributors"></a>
 </p>
 
-**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.9.0 *Experimental Early Access*.
+**LAST7 is a free, local-first tool that trims the large command output your coding agent reads, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.9.1 *Experimental Early Access*.
 
 <a id="install"></a>
 ## Install (free, about 20 seconds; macOS or Linux, Python 3.10+ and Git)
@@ -22,10 +22,10 @@
 No sudo. Debian/Ubuntu: if creating the virtual environment fails, install the `venv` package matching the selected Python (for example `python3.13-venv`) and run the installer again.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.0/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.1/scripts/install.sh | sh
 ```
 
-Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.0/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
+Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.1/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
 
 <img src=".github/assets/onboarding.svg" alt="Onboarding: install, activate, verify, work, measure. Three states: Installed, Observing, Gateway engaged." width="100%">
 

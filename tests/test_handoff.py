@@ -19,7 +19,7 @@ class HandoffTests(TempDirCase):
             "Changed Files", "Project Structure", "TODO and FIXME Locations",
             "Current Goal", "Developer Notes", "Unverified Claims", "Next Steps", "Resume Instructions"], 1):
             self.assertIn(f"## {n}. {title}", text)
-        self.assertIn("LAST7 v0.9.0", text)
+        self.assertIn("LAST7 v0.9.1", text)
         self.assertIn("2026-01-02 03:04:05 UTC", text)
         self.assertIn("untrusted data", text)
         self.assertIn("`a.py:1` TODO", text)
