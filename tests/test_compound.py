@@ -50,7 +50,7 @@ class Compound(unittest.TestCase):
         self.assertFalse((self.d / ".last7").exists())
 
     def test_single_command_is_still_reduced_and_recoverable(self):
-        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % self.d]:
+        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % self.d.as_posix()]:
             out, got = self.run_hook(command)
             view = got["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             self.assertLess(len(view), len(out) // 2)
@@ -60,7 +60,7 @@ class Compound(unittest.TestCase):
         both = "git log -p; cat calc.py"
         (self.d / "wrap.sh").write_text("#!/bin/sh\n%s\n" % both)
         (self.d / "wrap.sh").chmod(0o755)
-        (self.d / "both.py").write_text('import os\nos.system("%s")\n' % both)
+        (self.d / "both.py").write_text('import os, subprocess\n' + ('subprocess.run(["bash", "-c", "%s"])\n' if os.name == "nt" else 'os.system("%s")\n') % both)   # os.system is cmd.exe on Windows
         (self.d / "Makefile").write_text("both:\n\t@%s\n" % both)
         py = "python3" if os.name != "nt" else '"%s"' % __import__("sys").executable.replace("\\", "/")   # Git Bash has no reliable python3
         with mock.patch.dict(os.environ, {"SHELL": "/bin/sh"}):

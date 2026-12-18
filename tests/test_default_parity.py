@@ -43,7 +43,11 @@ def scenarios(guard, store):
 class DefaultParity(unittest.TestCase):
     def test_default_behavior_matches_v086(self):
         from last7 import guard, store
-        self.assertEqual(json.loads(json.dumps(scenarios(guard, store))), json.loads(GOLDEN.read_text()))
+        got, want = json.loads(json.dumps(scenarios(guard, store))), json.loads(GOLDEN.read_text())
+        self.maxDiff = None
+        self.assertEqual(sorted(got), sorted(want))
+        for key in want:                       # per key, so a failure names exactly what differs
+            self.assertEqual(got[key], want[key], key)
 
 
 if __name__ == "__main__":
