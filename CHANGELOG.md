@@ -4,6 +4,14 @@
 
 - The installer skips Python builds missing `venv` or `ensurepip`. If no candidate works, it suggests the matching Debian/Ubuntu venv package before moving an existing installation (#16).
 
+## 0.9.1 - Output integrity fix for the Bash reducer
+
+- Fixed: with `--reduce`, a chained command such as `git log -p; ls` could be shown as a `git log` summary that silently left out the later commands' output. The complete original was still saved, but the view did not show it.
+- The `--reduce` hook now uses an allowlist: `git diff`, `git log`, `pytest`, `python -m pytest`, `python -m unittest` and `cat` of one file, in the Gateway's plain argument grammar, optionally after `cd DIR && ` and before ` 2>&1`. Everything else is delivered unchanged, including quoting, variables, pipes, chains, wrappers, nested shells, scripts and unknown programs.
+- Fixed: the "lines shown" count no longer includes lines LAST7 generated, the omitted-line count now covers every omitted line, and a `git log` view mentions files-changed summaries only when the output has them.
+- Behavior change: much less is reduced than in 0.9.0. Builds (`make`, `npm test`), scripts, `grep`, `ls`, pipelines and any quoted argument now reach the model in full.
+- No new features. No token, cost, quota or speed improvement is claimed.
+
 ## 0.9.0 - Experimental Early Access: opt-in Read/Grep reduction policies
 
 - New opt-in Read/Grep reduction policies: `--reduce-tools-classic` (frozen FC-03.3 behavior) and `--reduce-tools-adaptive` (economic gate, preserved error matches, exact recovery recipes, local circuit breaker). Choose one; both are off by default.

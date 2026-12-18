@@ -26,7 +26,8 @@ def scenarios(guard, store):
         res["owned_re_accepts"] = [bool(guard.OWNED_RE.fullmatch(c)) for c in (
             "last7 guard hook", "last7 guard hook --reduce", "last7 guard hook --inject-context --optimize --reduce --gateway", "last7 guard statusline")]
         base = {"session_id": "s1", "cwd": str(root)}
-        bash = {**base, "hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "make"},
+        # 0.9.1 reduces allowlisted commands only, so the fixture is one (the golden records no command text)
+        bash = {**base, "hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "pytest"},
                 "tool_response": {"stdout": OUT, "stderr": "", "interrupted": False}}
         out = guard.handle_hook(json.dumps(bash), reduce=True, now=1000.0)
         res["bash_reduced"] = "[LAST7 reduced" in out

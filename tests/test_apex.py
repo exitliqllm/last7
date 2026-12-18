@@ -79,7 +79,7 @@ class EndToEnd(unittest.TestCase):
             root = Path(d).resolve(); (root / ".git").mkdir()
             n = list(NOISE); n[450] = "stage two complete, checkpoint saved"; text = "\n".join(n)
             os.environ["HOME"] = d
-            out = reduce.post({"tool_name": "Bash", "tool_input": {"command": "make SECRETARG"}, "tool_response": {"stdout": text, "stderr": "", "interrupted": False}}, root)
+            out = reduce.post({"tool_name": "Bash", "tool_input": {"command": "pytest SECRETARG"}, "tool_response": {"stdout": text, "stderr": "", "interrupted": False}}, root)
             view = out["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             path = Path(view.rsplit("Full output: ", 1)[1].rstrip("]"))
             self.assertEqual(path.read_text(), text)

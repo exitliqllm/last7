@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "last7"
-version = "0.9.0"
+version = "0.9.1"
 description = "Make every token count. A local-first intelligence efficiency engine for AI coding agents: waste detection, verified missions, receipts, and agent handoff."
 readme = "README.md"
 license = { text = "MIT" }

@@ -106,7 +106,7 @@ class Git(unittest.TestCase):
         from pathlib import Path
         t = "diff --git a/a b/a\n@@ -1 +1 @@\n-x\n+y\n" + diff(2, 1) + "".join("diff --git a/n%d b/n%d\nnew file mode 100644\n@@ -0,0 +1,50 @@\n" % (i, i) + "".join("+z%d %s\n" % (k, "q" * 90) for k in range(50)) for i in range(4))
         root = tempfile.mkdtemp()
-        out = reduce.post({"tool_name": "Bash", "tool_response": {"stdout": t, "stderr": ""}}, Path(root))
+        out = reduce.post({"tool_name": "Bash", "tool_input": {"command": "git diff"}, "tool_response": {"stdout": t, "stderr": ""}}, Path(root))
         view = out["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
         spill = view.rsplit("Full output: ", 1)[1].rstrip("]\n")
         self.assertEqual(Path(spill).read_text(), t)

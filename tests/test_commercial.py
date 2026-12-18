@@ -44,7 +44,7 @@ class FailClosedAndIsolated(Env):
             root = Path(d).resolve(); (root / ".git").mkdir()
             text = "\n".join("compiling module_%d ok in %dms" % (i, i % 7) for i in range(900))
             os.environ["HOME"] = d
-            out = reduce.post({"tool_name": "Bash", "tool_input": {"command": "make"}, "tool_response": {"stdout": text, "stderr": "", "interrupted": False}}, root)
+            out = reduce.post({"tool_name": "Bash", "tool_input": {"command": "pytest"}, "tool_response": {"stdout": text, "stderr": "", "interrupted": False}}, root)
             view = out["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
         self.assertIsNone(re.search(r"believer|\$5|purchase|checkout|\bbuy\b|donat|usdt", view, re.I))
         self.assertIn("sha256", view)   # recovered text is verifiable

@@ -1,27 +1,44 @@
 name: tests
-on: [push, pull_request]
+on:
+  push: {branches: [main]}   # branches are tested once, through their pull request
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
+    name: test (${{ matrix.os }}, ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15, macos-15-intel]   # macos-15 is Apple Silicon, macos-15-intel is x86_64
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify native architecture
+        env:
+          EXPECT: ${{ matrix.os == 'macos-15' && 'arm64' || 'x86_64' }}
+        run: |
+          echo "uname=$(uname -m) python=$(python -c 'import platform; print(platform.machine())')"
+          test "$(uname -m)" = "$EXPECT"
+          test "$(python -c 'import platform; print(platform.machine())')" = "$EXPECT"
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
       - run: python -m unittest discover -s benchmarks -t . -v
       - run: last7 --version
+      - name: Install, upgrade, hook, rollback and uninstall
+        run: sh scripts/ci-lifecycle.sh
       - run: python -m last7 bench --iterations 50
   docker-grading:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pull and pin the grading image by digest
         run: |
           docker pull python:3.13-slim
