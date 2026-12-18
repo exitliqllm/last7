@@ -56,8 +56,11 @@ class Reducer(unittest.TestCase):
         self.assertEqual(res["stderr"], "")
         path = Path(view.rsplit("Full output: ", 1)[1].rstrip("]"))
         self.assertEqual(path.read_text(), text)  # byte-exact recovery incl. the hidden line
-        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
+        if os.name == "nt":   # no mode bits: the access list must be private
+            self.assertTrue(store.owner_only(path) and store.owner_only(path.parent))
+        else:
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
         self.assertEqual(path.parent, store.runtime_dir(self.root, "spill"))  # project-isolated
 
     def test_untouched_cases(self):

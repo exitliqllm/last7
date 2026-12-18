@@ -9,11 +9,14 @@ from pathlib import Path
 from last7 import reduce
 
 
+def _git_bash():
+    return str(Path(shutil.which("git")).resolve().parent.parent / "bin" / "bash.exe")   # not System32's WSL launcher
+
+
 def _sh(command, cwd):
     """Run a POSIX shell command: the system shell on POSIX, Git Bash on Windows (what Claude Code uses there)."""
     if os.name == "nt":
-        bash = Path(shutil.which("git")).resolve().parent.parent / "bin" / "bash.exe"
-        return subprocess.run([str(bash), "-c", command], cwd=cwd, capture_output=True, encoding="utf-8").stdout
+        return subprocess.run([_git_bash(), "-c", command], cwd=cwd, capture_output=True, encoding="utf-8").stdout
     return subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True).stdout
 
 
@@ -50,7 +53,7 @@ class Compound(unittest.TestCase):
         self.assertFalse((self.d / ".last7").exists())
 
     def test_single_command_is_still_reduced_and_recoverable(self):
-        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % self.d.as_posix()]:
+        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % ("." if os.name == "nt" else self.d)]   # drive-letter paths contain ":" and stay native by design:
             out, got = self.run_hook(command)
             view = got["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             self.assertLess(len(view), len(out) // 2)
@@ -60,7 +63,8 @@ class Compound(unittest.TestCase):
         both = "git log -p; cat calc.py"
         (self.d / "wrap.sh").write_text("#!/bin/sh\n%s\n" % both)
         (self.d / "wrap.sh").chmod(0o755)
-        (self.d / "both.py").write_text('import os, subprocess\n' + ('subprocess.run(["bash", "-c", "%s"])\n' if os.name == "nt" else 'os.system("%s")\n') % both)   # os.system is cmd.exe on Windows
+        script = "import subprocess\nsubprocess.run([%r, '-c', %r])\n" % (_git_bash(), both) if os.name == "nt" else "import os\nos.system(%r)\n" % both   # os.system is cmd.exe on Windows
+        (self.d / "both.py").write_text(script)
         (self.d / "Makefile").write_text("both:\n\t@%s\n" % both)
         py = "python3" if os.name != "nt" else '"%s"' % __import__("sys").executable.replace("\\", "/")   # Git Bash has no reliable python3
         with mock.patch.dict(os.environ, {"SHELL": "/bin/sh"}):

@@ -18,7 +18,7 @@ def scenarios(guard, store):
         root = Path(tmp).resolve()
         (root / ".git").mkdir()
         py = sys.executable.replace("\\", "/")
-        norm = lambda t: t.replace(py, "<PY>")
+        norm = lambda t: t.replace('\\"%s\\"' % py, "<PY>").replace(py, "<PY>")   # Windows quotes the interpreter path; the grammar is otherwise identical
         res["events"] = [e for e, _ in guard.HOOK_EVENTS]
         for name, kw in (("default", {}), ("optimize", {"optimize": True}), ("reduce", {"reduce": True}), ("gateway", {"gateway": True}), ("inject", {"inject": True})):
             res["install_" + name] = norm(guard.plan_install(root, **kw)["new_text"])
