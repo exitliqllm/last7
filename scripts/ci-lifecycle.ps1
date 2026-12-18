@@ -20,17 +20,19 @@ function Install($ref, $src) {
     ($out -split "`n" | Where-Object { $_ -match 'installed' }) -join ''
 }
 function Version { (& (Join-Path $env:LAST7_BIN 'last7.exe') --version) }
-Write-Host "== install $prev"; Install $prev ''; if ((Version) -ne "LAST7 $($prev.TrimStart('v'))") { throw "wrong version $(Version)" }
-Write-Host '== upgrade to this tree'; Install $prev $root; Write-Host (Version)
+Write-Host "== install $prev"; Install $prev ''; if ((Version) -ne "LAST7 $prev") { throw "wrong version $(Version)" }
+Write-Host '== upgrade to this tree'; Install $prev $root; $up = Version; Write-Host $up; if ($up -eq "LAST7 $prev") { throw 'upgrade did not change the version' }
 Write-Host '== a failed upgrade keeps the previous install'
 $env:LAST7_SRC = Join-Path $work 'does-not-exist'
 & $self -NoProfile -File (Join-Path $root 'scripts\install.ps1') *> $null
 if ($LASTEXITCODE -eq 0) { throw 'a broken source installed' }
+if ((Version) -ne $up) { throw "failed upgrade damaged the install: $(Version)" }
 Write-Host (Version)
 Write-Host '== hook under Git Bash and cmd.exe'
 & (Join-Path $env:LAST7_HOME 'Scripts\python.exe') (Join-Path $root 'scripts\ci_hook_check.py') $env:LAST7_BIN $gitBash (Join-Path $work 'hook')
 if ($LASTEXITCODE -ne 0) { throw 'hook check failed' }
-Write-Host "== rollback to $prev"; Install $prev ''; Write-Host (Version)
+Write-Host "== rollback to $prev"; Install $prev ''; if ((Version) -ne "LAST7 $prev") { throw "rollback gave $(Version)" }
+Write-Host (Version)
 Write-Host '== uninstall'
 $env:LAST7_SRC = ''
 & $self -NoProfile -File (Join-Path $root 'scripts\install.ps1') --uninstall
