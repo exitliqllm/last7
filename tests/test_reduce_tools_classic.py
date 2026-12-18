@@ -155,11 +155,20 @@ class Tools(unittest.TestCase):
         import sys
         exe = Path(self.root / "bin" / "last7")
         exe.parent.mkdir()
-        for shebang, ours in (("#!" + sys.executable, True), ("#!/old/global/python", False), ("not a script", False)):
-            exe.write_text(shebang + "\nimport sys\n")
-            with mock.patch("shutil.which", return_value=str(exe)):
+        if os.name == "nt":   # no shebangs: a launcher is ours only beside this interpreter
+            beside = Path(sys.executable).parent / "last7.exe"
+            cases = ((beside, True), (exe.with_suffix(".exe"), False))
+        else:
+            cases = tuple((exe, o) for o in (True, False, False))
+        for i, (where, ours) in enumerate(cases):
+            shebang = ("#!" + sys.executable, "#!/old/global/python", "not a script")[i if os.name != "nt" else 0]
+            if os.name != "nt":
+                where.write_text(shebang + "\nimport sys\n")
+            else:
+                where.parent.mkdir(exist_ok=True); where.touch(exist_ok=True) if where != beside else None
+            with mock.patch("shutil.which", return_value=str(where)):
                 cmd = guard._command("hook", "--reduce-tools-classic")
-            self.assertEqual(cmd.startswith("last7 "), ours, shebang)
+            self.assertEqual(cmd.startswith("last7 "), ours, (str(where), shebang))
             self.assertTrue(guard.OWNED_RE.fullmatch(cmd), cmd)
         with mock.patch("shutil.which", return_value=None):
             self.assertTrue(guard._command("hook").startswith('"'))

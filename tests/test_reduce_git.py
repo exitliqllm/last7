@@ -26,7 +26,6 @@ def log(n=12):
     return "\n".join(out)
 
 
-NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Git(unittest.TestCase):
@@ -100,7 +99,6 @@ class Git(unittest.TestCase):
                     checked += 1
             self.assertGreater(checked, 20)
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_hook_spill_recovers_the_original_exactly(self):
         import tempfile
         from pathlib import Path

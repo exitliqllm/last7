@@ -18,7 +18,7 @@ def scenarios(guard, store):
         root = Path(tmp).resolve()
         (root / ".git").mkdir()
         py = sys.executable.replace("\\", "/")
-        norm = lambda t: t.replace(py, "<PY>")
+        norm = lambda t: t.replace('\\"%s\\" -I -m last7' % py, "%s -I -m last7" % py).replace(py, "<PY>")   # Windows must quote the interpreter in the pinned form; POSIX shlex.quote does not
         res["events"] = [e for e, _ in guard.HOOK_EVENTS]
         for name, kw in (("default", {}), ("optimize", {"optimize": True}), ("reduce", {"reduce": True}), ("gateway", {"gateway": True}), ("inject", {"inject": True})):
             res["install_" + name] = norm(guard.plan_install(root, **kw)["new_text"])
@@ -43,7 +43,11 @@ def scenarios(guard, store):
 class DefaultParity(unittest.TestCase):
     def test_default_behavior_matches_v086(self):
         from last7 import guard, store
-        self.assertEqual(json.loads(json.dumps(scenarios(guard, store))), json.loads(GOLDEN.read_text()))
+        got, want = json.loads(json.dumps(scenarios(guard, store))), json.loads(GOLDEN.read_text())
+        self.maxDiff = None
+        self.assertEqual(sorted(got), sorted(want))
+        for key in want:                       # per key, so a failure names exactly what differs
+            self.assertEqual(got[key], want[key], key)
 
 
 if __name__ == "__main__":

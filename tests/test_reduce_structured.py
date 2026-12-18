@@ -21,7 +21,6 @@ def records(n=300, odd=(7, 41, 42, 190), seed=3, extra=""):
     return "\n".join(out) + f"\nsummary: {n} jobs, {len(odd)} bad\n"
 
 
-NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Structured(unittest.TestCase):
@@ -69,7 +68,6 @@ class Structured(unittest.TestCase):
         self.assertIn("120 'ok' test lines omitted", v)
         self.assertIn("179 'ok' test lines omitted", v)
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_hook_path_exact_recovery_and_fail_open(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"HOME": d}):
             root = Path(d).resolve()

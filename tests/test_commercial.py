@@ -11,7 +11,6 @@ from unittest import mock
 from last7 import believer, pay, reduce, value
 
 ROOT = Path(__file__).resolve().parent.parent
-NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Tty(io.StringIO):
@@ -38,7 +37,6 @@ class FailClosedAndIsolated(Env):
             self.assertIsNone(believer.badge_line())
             self.assertEqual(value.invitation({"measured": {"optimized_operations_with_retained_original": 99, "recovery_integrity": {"failed": 0}}}, Tty()) != [], True)   # unwritable state: still no exception
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_no_commercial_text_in_model_facing_output(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve(); (root / ".git").mkdir()

@@ -90,8 +90,122 @@ def runtime_dir(root: Path, sub: str = "") -> Path:
 
 def _make(root: Path, sub: str = "") -> Path:
     """Create (if needed) and return .last7/runtime[/sub]."""
-    _safe_dir(root, "runtime", create=True)
+    base = _safe_dir(root, "runtime", create=True)
+    if os.name == "nt":
+        harden(base)
     return _safe_dir(root, "runtime", *([sub] if sub else []), create=True)
+
+
+# ---- owner-only storage. POSIX: no group/other mode bits. Windows has no such bits; the access list is read and set instead.
+_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}   # LocalSystem and Administrators: the Windows counterpart of root
+_OWNER_ALIASES = {"S-1-3-4", "S-1-3-0"}      # OWNER RIGHTS and CREATOR OWNER: they stand for the object's owner, so they count only when the owner is trusted
+LAST_ACL_ERROR = ""   # why the last Windows check could not decide; shown by acl_report
+
+
+def _win_sids(path: Path):
+    """(current user SID, set of SIDs the path's access list grants access to, owner SID), or None when it cannot be read. Reads only; no subprocess."""
+    import ctypes
+    from ctypes import c_void_p, c_wchar_p, c_ulong, byref, string_at
+    adv, k32 = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetCurrentProcess.restype = c_void_p
+    k32.LocalFree.argtypes = [c_void_p]
+    adv.OpenProcessToken.argtypes = [c_void_p, c_ulong, c_void_p]
+    adv.GetTokenInformation.argtypes = [c_void_p, c_ulong, c_void_p, c_ulong, c_void_p]
+    adv.ConvertSidToStringSidW.argtypes = [c_void_p, c_void_p]
+    adv.GetNamedSecurityInfoW.argtypes = [c_wchar_p, c_ulong, c_ulong, c_void_p, c_void_p, c_void_p, c_void_p, c_void_p]
+    k32.CloseHandle.argtypes = [c_void_p]
+
+    def text(sid):
+        buf = c_void_p()
+        if not adv.ConvertSidToStringSidW(sid, byref(buf)):
+            return None
+        try:
+            return ctypes.wstring_at(buf.value)
+        finally:
+            k32.LocalFree(buf)
+    token = c_void_p()
+    if not adv.OpenProcessToken(k32.GetCurrentProcess(), 8, byref(token)):   # TOKEN_QUERY
+        return None
+    try:
+        buf = ctypes.create_string_buffer(1024)
+        if not adv.GetTokenInformation(token, 1, buf, 1024, byref(c_ulong())):   # TokenUser
+            return None
+        user = text(c_void_p.from_buffer(buf).value)
+    finally:
+        k32.CloseHandle(token)
+    owner, dacl, sd = c_void_p(), c_void_p(), c_void_p()
+    if adv.GetNamedSecurityInfoW(str(path), 1, 5, byref(owner), None, byref(dacl), None, byref(sd)) != 0:   # SE_FILE_OBJECT, OWNER | DACL
+        return None
+    try:
+        who = text(owner.value) if owner.value else None
+        if not dacl.value:
+            return user, {"S-1-1-0"}, who   # no list at all: everyone
+        head = string_at(dacl.value, 8)
+        count, offset, granted = int.from_bytes(head[4:6], "little"), 8, set()
+        for _ in range(count):
+            ace = string_at(dacl.value + offset, 8)
+            size = int.from_bytes(ace[2:4], "little")
+            if ace[0] != 0:   # anything but a plain "allow" entry: not provably private
+                granted.add("unrecognized-ace-%d" % ace[0])
+            else:
+                granted.add(text(dacl.value + offset + 8))
+            offset += size
+        return user, granted, who
+    finally:
+        k32.LocalFree(sd)
+
+
+def owner_only(path) -> bool:
+    """True when only the current user (and the system's own administrators) can access `path`."""
+    path = Path(path)
+    if os.name != "nt":
+        return not path.stat().st_mode & 0o077
+    global LAST_ACL_ERROR
+    try:
+        got = _win_sids(path)
+    except Exception:  # noqa: BLE001 - cannot verify: not private
+        import traceback
+        LAST_ACL_ERROR = traceback.format_exc()
+        return False
+    return bool(got) and _private(*got)
+
+
+def _private(user, granted, owner) -> bool:
+    """Decision rule, fail closed: the object is owned by the current user or a system administrator, and every entry is a plain allow
+    for the current user, SYSTEM, Administrators, or (only given such an owner) an alias for the owner. Anyone else, any deny/unknown entry
+    or an unreadable owner is not private."""
+    if not user or not owner or owner not in ({user} | _SYSTEM_SIDS):
+        return False
+    return granted <= ({user} | _SYSTEM_SIDS | _OWNER_ALIASES)
+
+
+def acl_report(path) -> str:
+    """Windows diagnostics for a failed owner-only check: the access list as read, the user, and the tool's own listing."""
+    import subprocess
+    try:
+        got = _win_sids(Path(path))
+    except Exception:  # noqa: BLE001
+        got = "raises: " + __import__("traceback").format_exc()
+    shown = subprocess.run(["icacls", str(path)], capture_output=True, text=True).stdout
+    return f"read={got!r} last_error={LAST_ACL_ERROR!r}\nicacls:\n{shown}"
+
+
+def harden(path: Path) -> None:
+    """Windows: drop inherited access and grant the current user alone, for the folder and everything created in it. Idempotent; no-op elsewhere."""
+    if os.name != "nt" or owner_only(path):
+        return
+    import subprocess
+    got = _win_sids(path)
+    if not got or not got[0] or got[2] not in ({got[0]} | _SYSTEM_SIDS):   # never grant on something another account owns
+        return
+    global LAST_ACL_ERROR
+    try:
+        done = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F", "/remove:g", "*S-1-1-0", "*S-1-5-32-545", "*S-1-5-11"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError) as exc:   # the caller re-checks owner_only: an unhardened folder is simply not used
+        LAST_ACL_ERROR = f"icacls failed: {exc}"
+        return
+    if done.returncode:
+        LAST_ACL_ERROR = f"icacls exit {done.returncode}: {done.stdout} {done.stderr}"
 
 
 def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:
@@ -100,7 +214,7 @@ def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:
     tmp = path.with_name(f".{path.name}.{os.urandom(4).hex()}.tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:   # newline="": Windows must not turn \n into \r\n, or a retained original stops matching its hash
             fh.write(data)
         _retry(lambda: os.replace(tmp, path))
     finally:
