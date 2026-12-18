@@ -97,12 +97,13 @@ def _make(root: Path, sub: str = "") -> Path:
 
 
 # ---- owner-only storage. POSIX: no group/other mode bits. Windows has no such bits; the access list is read and set instead.
-_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544", "S-1-3-0"}   # LocalSystem, Administrators (the Windows counterpart of root) and CREATOR OWNER (the owner itself)
+_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}   # LocalSystem and Administrators: the Windows counterpart of root
+_OWNER_ALIASES = {"S-1-3-4", "S-1-3-0"}      # OWNER RIGHTS and CREATOR OWNER: they stand for the object's owner, so they count only when the owner is trusted
 LAST_ACL_ERROR = ""   # why the last Windows check could not decide; shown by acl_report
 
 
 def _win_sids(path: Path):
-    """(current user SID, set of SIDs the path's access list grants access to), or None when it cannot be read. Reads only; no subprocess."""
+    """(current user SID, set of SIDs the path's access list grants access to, owner SID), or None when it cannot be read. Reads only; no subprocess."""
     import ctypes
     from ctypes import c_void_p, c_wchar_p, c_ulong, byref, string_at
     adv, k32 = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
@@ -132,12 +133,13 @@ def _win_sids(path: Path):
         user = text(c_void_p.from_buffer(buf).value)
     finally:
         k32.CloseHandle(token)
-    dacl, sd = c_void_p(), c_void_p()
-    if adv.GetNamedSecurityInfoW(str(path), 1, 4, None, None, byref(dacl), None, byref(sd)) != 0:   # SE_FILE_OBJECT, DACL_SECURITY_INFORMATION
+    owner, dacl, sd = c_void_p(), c_void_p(), c_void_p()
+    if adv.GetNamedSecurityInfoW(str(path), 1, 5, byref(owner), None, byref(dacl), None, byref(sd)) != 0:   # SE_FILE_OBJECT, OWNER | DACL
         return None
     try:
+        who = text(owner.value) if owner.value else None
         if not dacl.value:
-            return user, {"S-1-1-0"}   # no list at all: everyone
+            return user, {"S-1-1-0"}, who   # no list at all: everyone
         head = string_at(dacl.value, 8)
         count, offset, granted = int.from_bytes(head[4:6], "little"), 8, set()
         for _ in range(count):
@@ -148,7 +150,7 @@ def _win_sids(path: Path):
             else:
                 granted.add(text(dacl.value + offset + 8))
             offset += size
-        return user, granted
+        return user, granted, who
     finally:
         k32.LocalFree(sd)
 
@@ -165,7 +167,16 @@ def owner_only(path) -> bool:
         import traceback
         LAST_ACL_ERROR = traceback.format_exc()
         return False
-    return bool(got) and got[0] is not None and got[1] <= ({got[0]} | _SYSTEM_SIDS)
+    return bool(got) and _private(*got)
+
+
+def _private(user, granted, owner) -> bool:
+    """Decision rule, fail closed: the object is owned by the current user or a system administrator, and every entry is a plain allow
+    for the current user, SYSTEM, Administrators, or (only given such an owner) an alias for the owner. Anyone else, any deny/unknown entry
+    or an unreadable owner is not private."""
+    if not user or not owner or owner not in ({user} | _SYSTEM_SIDS):
+        return False
+    return granted <= ({user} | _SYSTEM_SIDS | _OWNER_ALIASES)
 
 
 def acl_report(path) -> str:
@@ -185,11 +196,15 @@ def harden(path: Path) -> None:
         return
     import subprocess
     got = _win_sids(path)
-    if not got or not got[0]:
+    if not got or not got[0] or got[2] not in ({got[0]} | _SYSTEM_SIDS):   # never grant on something another account owns
         return
-    done = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F"], capture_output=True, text=True, timeout=20)
+    global LAST_ACL_ERROR
+    try:
+        done = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F", "/remove:g", "*S-1-1-0", "*S-1-5-32-545", "*S-1-5-11"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError) as exc:   # the caller re-checks owner_only: an unhardened folder is simply not used
+        LAST_ACL_ERROR = f"icacls failed: {exc}"
+        return
     if done.returncode:
-        global LAST_ACL_ERROR
         LAST_ACL_ERROR = f"icacls exit {done.returncode}: {done.stdout} {done.stderr}"
 
 

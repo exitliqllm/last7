@@ -408,7 +408,8 @@ class EndToEnd(Env):
 @unittest.skipUnless(os.name == "nt", "Windows only")
 class WindowsStandDown(Env):
     def test_the_gateway_never_rewrites_on_windows(self):
-        self.assertIsNone(gateway.rewrite(self.pl(), self.proj))
+        pl = {"tool_name": "Bash", "tool_input": {"command": "git diff a b"}, "cwd": str(self.proj)}
+        self.assertIsNone(gateway.rewrite(pl, self.proj))
 
 
 if __name__ == "__main__":

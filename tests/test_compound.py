@@ -62,7 +62,7 @@ class Compound(unittest.TestCase):
         (self.d / "wrap.sh").chmod(0o755)
         (self.d / "both.py").write_text('import os\nos.system("%s")\n' % both)
         (self.d / "Makefile").write_text("both:\n\t@%s\n" % both)
-        py = "python3" if shutil.which("python3") else "python"
+        py = "python3" if os.name != "nt" else '"%s"' % __import__("sys").executable.replace("\\", "/")   # Git Bash has no reliable python3
         with mock.patch.dict(os.environ, {"SHELL": "/bin/sh"}):
             for command in ['env "$SHELL" -c "%s"' % both, 'env $SHELL -c "%s"' % both, 'nice "$SHELL" -c "%s"' % both, 'nohup "$SHELL" -c "%s"' % both,
                             './wrap.sh -c "%s"' % both, "./wrap.sh", "%s both.py" % py] + (["make both"] if shutil.which("make") else []):
