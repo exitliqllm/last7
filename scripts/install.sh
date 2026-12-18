@@ -2,10 +2,10 @@
 # LAST7 installer: private virtual environment + one symlink. Read it first; it is short. No sudo, no telemetry, TLS verification untouched.
 #   sh scripts/install.sh               install or upgrade (builds aside, verifies, then swaps; the previous install is kept if anything fails)
 #   sh scripts/install.sh --uninstall   remove only what this script created
-# Overrides: LAST7_REF (git tag/branch, default v0.9.1), LAST7_SRC (any pip requirement or local path), LAST7_HOME (~/.local/share/last7), LAST7_BIN (~/.local/bin)
+# Overrides: LAST7_REF (git tag/branch, default v0.10.0), LAST7_SRC (any pip requirement or local path), LAST7_HOME (~/.local/share/last7), LAST7_BIN (~/.local/bin)
 # Your LAST7 data (~/.last7 and every project's .last7 folder) is never touched. Your shell profile is never edited.
 set -eu
-REF="${LAST7_REF:-v0.9.1}"
+REF="${LAST7_REF:-v0.10.0}"
 SRC="${LAST7_SRC:-git+https://github.com/vasabiiagent/last7.git@$REF}"
 DEST="${LAST7_HOME:-$HOME/.local/share/last7}"
 BIN="${LAST7_BIN:-$HOME/.local/bin}"

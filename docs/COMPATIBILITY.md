@@ -53,7 +53,7 @@ Not verified in CI: a live Claude Code session (one host check of 2.1.348 on mac
 - Observed host limits (Bash 30,000 characters, Read 25,000 tokens, Grep 250 lines) bound where any floor can engage.
 
 ## v0.8.1 reducer, gateway and profiles
-Platform support: macOS and Linux are supported; Windows x64 is CI-validated (below).
+Platform support: macOS and Linux are supported; Windows x64 is a Preview, CI-validated (below).
 
 ## Windows
 

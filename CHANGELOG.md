@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 - Windows x64 support (CI-validated) and macOS CI
+
+- New: native Windows x64 (Preview, CI-validated) install, upgrade, rollback and uninstall with `scripts/install.ps1` (PowerShell 5.1 and 7; no administrator rights; no PATH, execution-policy or Claude-settings changes).
+- Retained output on Windows is verified private through the Windows access list (owner must be the current user or an administrator; only that user, SYSTEM and Administrators may have access; anything else fails closed) and written byte-exact. Hook streams are UTF-8.
+- macOS (arm64 and Intel) is now covered by CI alongside Linux.
+- Unchanged: the 0.9.1 allowlist, single-command reduction, native pass-through of compound and wrapped commands, and SHA-256 verified recovery.
+- Verified in CI on `windows-latest` x64 (Python 3.10 and 3.13), simulated hook payloads under Git Bash and cmd. NOT verified: live Claude Code on Windows, PowerShell as the hook shell, Windows ARM64, WSL2. The Gateway stays unavailable on Windows.
+- Economic evidence remains inconclusive; no token, cost, quota or speed claim is made.
+
 ## 0.9.1 - Output integrity fix for the Bash reducer
 
 - Fixed: with `--reduce`, a chained command such as `git log -p; ls` could be shown as a `git log` summary that silently left out the later commands' output. The complete original was still saved, but the view did not show it.

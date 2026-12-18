@@ -3,12 +3,12 @@
 #   powershell -NoProfile -File scripts\install.ps1               install or upgrade (builds aside, verifies, swaps; the previous install is kept if anything fails)
 #   powershell -NoProfile -File scripts\install.ps1 --uninstall   remove only what this script created
 # Run from the web without saving a file (so the execution policy never applies):
-#   irm https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.1/scripts/install.ps1 | iex
-# Overrides (environment): LAST7_REF (git tag, default v0.9.1), LAST7_SRC (any pip requirement or local path), LAST7_HOME (default %LOCALAPPDATA%\last7),
+#   irm https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.ps1 | iex
+# Overrides (environment): LAST7_REF (git tag, default v0.10.0), LAST7_SRC (any pip requirement or local path), LAST7_HOME (default %LOCALAPPDATA%\last7),
 #   LAST7_BIN (where last7.exe is copied, default %LOCALAPPDATA%\last7\bin), LAST7_PYTHON (path of the Python to use), LAST7_UNINSTALL=1 (same as --uninstall).
 # Your LAST7 data (~\.last7 and every project's .last7 folder) is never touched.
 $ErrorActionPreference = 'Continue'   # native tools write notices to stderr; exit codes are checked explicitly
-$Ref = if ($env:LAST7_REF) { $env:LAST7_REF } else { 'v0.9.1' }
+$Ref = if ($env:LAST7_REF) { $env:LAST7_REF } else { 'v0.10.0' }
 $Src = if ($env:LAST7_SRC) { $env:LAST7_SRC } else { "git+https://github.com/vasabiiagent/last7.git@$Ref" }
 $Dest = if ($env:LAST7_HOME) { $env:LAST7_HOME } else { Join-Path $env:LOCALAPPDATA 'last7' }
 $Bin = if ($env:LAST7_BIN) { $env:LAST7_BIN } else { Join-Path $Dest 'bin' }
