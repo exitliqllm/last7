@@ -17,15 +17,23 @@
 **LAST7 is a free, local-first tool that trims large output from a few recognized commands your coding agent runs, keeps the exact original recoverable, and makes no AI calls of its own.** MIT, no signup, no telemetry. v0.9.1 *Experimental Early Access*.
 
 <a id="install"></a>
-## Install (free, about 20 seconds; macOS or Linux, Python 3.10+ and Git)
+## Install (free, about 20 seconds; macOS, Linux or Windows x64, Python 3.10+ and Git)
 
 No sudo. Debian/Ubuntu: if creating the virtual environment fails, install the `venv` package matching the selected Python (for example `python3.13-venv`) and run the installer again.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.1/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.sh | sh
 ```
 
-Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.9.1/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
+**Windows x64** (PowerShell 5.1 or 7; no administrator rights; it never edits PATH, the execution policy or Claude settings; it prints the folder to add to PATH):
+
+```powershell
+irm https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.ps1 | iex
+```
+
+Windows is CI-validated, not yet accepted in a live Claude Code session: see [Windows](docs/COMPATIBILITY.md#windows) and [the acceptance procedure](docs/WINDOWS-ACCEPTANCE.md).
+
+Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
 
 <img src=".github/assets/onboarding.svg" alt="Onboarding: install, activate, verify, work, measure. Three states: Installed, Observing, Gateway engaged." width="100%">
 
