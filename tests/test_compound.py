@@ -53,7 +53,7 @@ class Compound(unittest.TestCase):
         self.assertFalse((self.d / ".last7").exists())
 
     def test_single_command_is_still_reduced_and_recoverable(self):
-        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % ("." if os.name == "nt" else self.d)]   # drive-letter paths contain ":" and stay native by design:
+        for command in ["git log -p", "git log -p 2>&1", "cd %s && git log -p" % ("." if os.name == "nt" else self.d)]:   # drive-letter paths contain ":" and stay native by design
             out, got = self.run_hook(command)
             view = got["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             self.assertLess(len(view), len(out) // 2)
