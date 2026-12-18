@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/
 irm https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.ps1 | iex
 ```
 
-Windows is CI-validated, not yet accepted in a live Claude Code session: see [Windows](docs/COMPATIBILITY.md#windows) and [the acceptance procedure](docs/WINDOWS-ACCEPTANCE.md).
+Windows x64 is a **Preview**: CI-validated, not yet accepted in a live Claude Code session: see [Windows](docs/COMPATIBILITY.md#windows) and [the acceptance procedure](docs/WINDOWS-ACCEPTANCE.md).
 
 Prefer to read it first: `curl -fsSLO https://raw.githubusercontent.com/vasabiiagent/last7/v0.10.0/scripts/install.sh && less install.sh && sh install.sh`. TLS is never weakened, your `~/.last7` data is never touched, a failed upgrade restores the previous install. If `last7: command not found`, add `~/.local/bin` to your PATH (the installer prints the line).
 
@@ -133,8 +133,9 @@ More: [docs/USAGE.md](docs/USAGE.md).
 | Integration | Status |
 |---|---|
 | Claude Code 2.1.311 on macOS, Python 3.10+ | **Supported**, **Verified** live |
-| Linux | **Supported**: test suite in CI; live behavior **unverified** |
-| Windows x64 | **CI-validated** on `windows-latest` (Python 3.10, 3.13): full suite, PowerShell 5.1 and 7 installer lifecycle, hook under Git Bash and cmd. Not yet accepted in a live Claude Code session. Gateway is not available. ARM64 and WSL2 are untested. See [COMPATIBILITY](docs/COMPATIBILITY.md#windows) |
+| macOS Apple Silicon and Intel | **Supported**: CI on `macos-15` (arm64) and `macos-15-intel` |
+| Linux | **Supported**: test suite in CI on Ubuntu; live behavior **unverified** |
+| Windows x64 | **Preview, CI-validated** on `windows-latest` (Python 3.10, 3.13): full suite, PowerShell 5.1 and 7 installer lifecycle, hook under Git Bash and cmd. Not yet accepted in a live Claude Code session. Gateway is not available. ARM64 and WSL2 are untested. See [COMPATIBILITY](docs/COMPATIBILITY.md#windows) |
 | Other Claude Code versions | Unverified; features fail open |
 | Codex handoff text | **Experimental**, not verified live |
 | Cursor, Antigravity | **Planned**, not available |

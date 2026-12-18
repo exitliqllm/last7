@@ -1,4 +1,4 @@
-# LAST7 v0.10.0: Windows x64 support (CI-validated)
+# LAST7 v0.10.0: The Universal Release (Windows x64 Preview, CI-validated)
 
 ## What changed
 - Windows x64: `scripts/install.ps1` installs, upgrades (a failed upgrade or launcher write restores the previous install), rolls back and uninstalls. No administrator rights; no change to PATH, the execution policy or Claude settings.
