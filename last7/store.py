@@ -97,7 +97,8 @@ def _make(root: Path, sub: str = "") -> Path:
 
 
 # ---- owner-only storage. POSIX: no group/other mode bits. Windows has no such bits; the access list is read and set instead.
-_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}   # LocalSystem and Administrators: the Windows counterpart of root
+_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544", "S-1-3-0"}   # LocalSystem, Administrators (the Windows counterpart of root) and CREATOR OWNER (the owner itself)
+LAST_ACL_ERROR = ""   # why the last Windows check could not decide; shown by acl_report
 
 
 def _win_sids(path: Path):
@@ -157,11 +158,25 @@ def owner_only(path) -> bool:
     path = Path(path)
     if os.name != "nt":
         return not path.stat().st_mode & 0o077
+    global LAST_ACL_ERROR
     try:
         got = _win_sids(path)
     except Exception:  # noqa: BLE001 - cannot verify: not private
+        import traceback
+        LAST_ACL_ERROR = traceback.format_exc()
         return False
     return bool(got) and got[0] is not None and got[1] <= ({got[0]} | _SYSTEM_SIDS)
+
+
+def acl_report(path) -> str:
+    """Windows diagnostics for a failed owner-only check: the access list as read, the user, and the tool's own listing."""
+    import subprocess
+    try:
+        got = _win_sids(Path(path))
+    except Exception:  # noqa: BLE001
+        got = "raises: " + __import__("traceback").format_exc()
+    shown = subprocess.run(["icacls", str(path)], capture_output=True, text=True).stdout
+    return f"read={got!r} last_error={LAST_ACL_ERROR!r}\nicacls:\n{shown}"
 
 
 def harden(path: Path) -> None:
@@ -172,7 +187,10 @@ def harden(path: Path) -> None:
     got = _win_sids(path)
     if not got or not got[0]:
         return
-    subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F"], capture_output=True, timeout=20)
+    done = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F"], capture_output=True, text=True, timeout=20)
+    if done.returncode:
+        global LAST_ACL_ERROR
+        LAST_ACL_ERROR = f"icacls exit {done.returncode}: {done.stdout} {done.stderr}"
 
 
 def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:

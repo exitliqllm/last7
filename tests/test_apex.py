@@ -5,13 +5,12 @@ import re
 import unittest
 from pathlib import Path
 
-from last7 import apex, intel, quota, reduce
+from last7 import apex, intel, quota, reduce, store
 from benchmarks import apex_eval
 
 NOISE = ["compiling module_%d ok in %dms" % (i, i % 7) for i in range(900)]
 
 
-NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 class Precision(unittest.TestCase):
@@ -71,7 +70,6 @@ def _rep(left, verdict="UNCERTAIN", state="fresh"):
 
 
 class EndToEnd(unittest.TestCase):
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_hook_range_recovery_permissions_and_isolation(self):
         import os, stat, tempfile
         from last7 import store
@@ -83,7 +81,7 @@ class EndToEnd(unittest.TestCase):
             view = out["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
             path = Path(view.rsplit("Full output: ", 1)[1].rstrip("]"))
             self.assertEqual(path.read_text(), text)
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertTrue(store.owner_only(path)) if os.name == "nt" else self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
             self.assertEqual(path.parent, store.runtime_dir(root, "spill"))
             self.assertNotIn("SECRETARG", view)
             ls = text.split("\n")
@@ -94,7 +92,6 @@ class EndToEnd(unittest.TestCase):
 
 
 class SpillIntegrity(unittest.TestCase):
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_tampered_same_size_or_lax_file_is_never_reused(self):
         import os, stat, tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -103,9 +100,12 @@ class SpillIntegrity(unittest.TestCase):
             path = reduce._spill(root, text, 1e9)
             path.chmod(0o600); path.write_text("x" * len(text.encode()))      # same size, different content
             self.assertEqual(reduce._spill(root, text, 1e9).read_text(), text)
-            path.chmod(0o644)                                                   # right content, lax mode
+            if os.name == "nt":                                                  # right content, lax access list
+                __import__("subprocess").run(["icacls", str(path), "/grant", "*S-1-1-0:R"], check=True, capture_output=True)
+            else:
+                path.chmod(0o644)                                               # right content, lax mode
             again = reduce._spill(root, text, 1e9)
-            self.assertEqual(stat.S_IMODE(again.stat().st_mode), 0o600)
+            self.assertTrue(store.owner_only(again)) if os.name == "nt" else self.assertEqual(stat.S_IMODE(again.stat().st_mode), 0o600)
             self.assertEqual(again.read_text(), text)
 
 

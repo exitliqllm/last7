@@ -25,7 +25,7 @@ def install_checks() -> list:
         out.append(("ok", f"`last7` command found: {cmd}"))
     else:
         if platform.system() == "Windows":
-            out.append(("warn", "`last7` is not on your PATH. Fix: add the folder of last7.cmd (printed by the installer) to your user PATH and open a new terminal, or use `py -m last7`."))
+            out.append(("warn", "`last7` is not on your PATH. Fix: add the folder that holds last7.exe (the installer prints it) to your user PATH and open a new terminal, or use `py -m last7`."))
         else:
             out.append(("warn", "`last7` is not on your PATH. Fix: add ~/.local/bin to it (`export PATH=\"$HOME/.local/bin:$PATH\"` in your shell profile, then open a new terminal), or use `python3 -m last7`."))
     sysname, mac = platform.system(), platform.mac_ver()[0]

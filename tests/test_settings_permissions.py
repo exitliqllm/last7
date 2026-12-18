@@ -10,6 +10,7 @@ from unittest import mock
 from last7 import guard
 
 
+@unittest.skipIf(os.name == "nt", "settings files keep POSIX mode bits; Windows has none")
 class SettingsPermissions(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

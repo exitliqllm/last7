@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -6,6 +7,14 @@ from unittest import mock
 from pathlib import Path
 
 from last7 import reduce
+
+
+def _sh(command, cwd):
+    """Run a POSIX shell command: the system shell on POSIX, Git Bash on Windows (what Claude Code uses there)."""
+    if os.name == "nt":
+        bash = Path(shutil.which("git")).resolve().parent.parent / "bin" / "bash.exe"
+        return subprocess.run([str(bash), "-c", command], cwd=cwd, capture_output=True, encoding="utf-8").stdout
+    return subprocess.run(command, shell=True, cwd=cwd, capture_output=True, text=True).stdout
 
 
 class Compound(unittest.TestCase):
@@ -27,7 +36,7 @@ class Compound(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.d), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], check=True, capture_output=True)
 
     def run_hook(self, command):
-        out = subprocess.run(command, shell=True, cwd=self.d, capture_output=True, text=True).stdout
+        out = _sh(command, self.d)
         return out, reduce.post({"tool_name": "Bash", "tool_input": {"command": command}, "tool_response": {"stdout": out}}, self.d)
 
     def test_compound_output_stays_native_and_nothing_is_retained(self):
@@ -53,9 +62,10 @@ class Compound(unittest.TestCase):
         (self.d / "wrap.sh").chmod(0o755)
         (self.d / "both.py").write_text('import os\nos.system("%s")\n' % both)
         (self.d / "Makefile").write_text("both:\n\t@%s\n" % both)
+        py = "python3" if shutil.which("python3") else "python"
         with mock.patch.dict(os.environ, {"SHELL": "/bin/sh"}):
             for command in ['env "$SHELL" -c "%s"' % both, 'env $SHELL -c "%s"' % both, 'nice "$SHELL" -c "%s"' % both, 'nohup "$SHELL" -c "%s"' % both,
-                            './wrap.sh -c "%s"' % both, "./wrap.sh", "python3 both.py", "make both"]:
+                            './wrap.sh -c "%s"' % both, "./wrap.sh", "%s both.py" % py] + (["make both"] if shutil.which("make") else []):
                 out, got = self.run_hook(command)
                 self.assertIn("MARKER_APPENDED", out, command)
                 self.assertIsNone(got, command)

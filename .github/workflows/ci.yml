@@ -57,6 +57,10 @@ jobs:
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
       - run: python -m unittest discover -s benchmarks -t . -v
+      - name: Owner-only storage self-check (prints the access list it read)
+        if: always()
+        run: |
+          python -c "import tempfile, pathlib; from last7 import store; r = pathlib.Path(tempfile.mkdtemp()); d = store._make(r, 'spill'); print(store.acl_report(d)); raise SystemExit(0 if store.owner_only(d) else 1)"
       - run: last7 --version
       - name: Installer lifecycle, Windows PowerShell 5.1 (install, upgrade, failed upgrade, hook under Git Bash and cmd, rollback, uninstall)
         shell: powershell

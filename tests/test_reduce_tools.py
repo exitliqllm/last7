@@ -158,6 +158,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(cov["subagent"]["skipped"], {"small": 1})
         self.assertEqual([e["at"] for e in evs if e.get("scope")], ["Explore", "Explore"])
 
+    @unittest.skipIf(os.name == "nt", "launcher ownership is read from the script shebang; Windows keeps its own resolution")
     def test_hook_launcher_never_resolves_to_a_foreign_install(self):
         import sys
         exe = Path(self.root / "bin" / "last7")
@@ -325,7 +326,7 @@ class Release(Tools):
         rt.note(self.root, 1000.0, "reduced")
         d = self.root / ".last7" / "runtime"
         for name in ("econ.json", "econ.lock"):
-            self.assertEqual((d / name).stat().st_mode & 0o077, 0, name)
+            self.assertTrue(store.owner_only(d / name), name)
         (d / "econ.json").unlink()
         target = self.root / "victim.txt"
         target.write_text("keep")
@@ -334,7 +335,7 @@ class Release(Tools):
         self.assertEqual(target.read_text(), "keep")
         self.assertFalse(rt.breaker_open(self.root, 1001.0))
         self.hook(_read(self.root, LOG))
-        self.assertEqual(os.stat(next((d / "spill").iterdir())).st_mode & 0o077, 0)
+        self.assertTrue(store.owner_only(next((d / "spill").iterdir())))
 
     def test_grep_lines_containing_a_placeholder_marker_are_never_rewritten(self):
         lines = GREP.split("\n")
