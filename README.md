@@ -126,7 +126,7 @@ More: [docs/USAGE.md](docs/USAGE.md).
 |---|---|
 | Claude Code 2.1.311 on macOS, Python 3.10+ | **Supported**, **Verified** live |
 | Linux | **Supported**: test suite in CI; live behavior **unverified** |
-| Windows | **Deferred** to a future release: not supported and not tested in CI |
+| Windows x64 | **CI-validated** on `windows-latest` (Python 3.10, 3.13): full suite, PowerShell 5.1 and 7 installer lifecycle, hook under Git Bash and cmd. Not yet accepted in a live Claude Code session. Gateway is not available. ARM64 and WSL2 are untested. See [COMPATIBILITY](docs/COMPATIBILITY.md#windows) |
 | Other Claude Code versions | Unverified; features fail open |
 | Codex handoff text | **Experimental**, not verified live |
 | Cursor, Antigravity | **Planned**, not available |
