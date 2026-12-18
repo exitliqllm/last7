@@ -162,11 +162,20 @@ class Tools(unittest.TestCase):
         import sys
         exe = Path(self.root / "bin" / "last7")
         exe.parent.mkdir()
-        for shebang, ours in (("#!" + sys.executable, True), ("#!/old/global/python", False), ("not a script", False)):
-            exe.write_text(shebang + "\nimport sys\n")
-            with mock.patch("shutil.which", return_value=str(exe)):
+        if os.name == "nt":   # no shebangs: a launcher is ours only beside this interpreter
+            beside = Path(sys.executable).parent / "last7.exe"
+            cases = ((beside, True), (exe.with_suffix(".exe"), False))
+        else:
+            cases = tuple((exe, o) for o in (True, False, False))
+        for i, (where, ours) in enumerate(cases):
+            shebang = ("#!" + sys.executable, "#!/old/global/python", "not a script")[i if os.name != "nt" else 0]
+            if os.name != "nt":
+                where.write_text(shebang + "\nimport sys\n")
+            else:
+                where.parent.mkdir(exist_ok=True); where.touch(exist_ok=True) if where != beside else None
+            with mock.patch("shutil.which", return_value=str(where)):
                 cmd = guard._command("hook", "--reduce-tools-adaptive")
-            self.assertEqual(cmd.startswith("last7 "), ours, shebang)
+            self.assertEqual(cmd.startswith("last7 "), ours, (str(where), shebang))
             self.assertTrue(guard.OWNED_RE.fullmatch(cmd), cmd)
         with mock.patch("shutil.which", return_value=None):
             self.assertTrue(guard._command("hook").startswith('"'))
@@ -325,7 +334,7 @@ class Release(Tools):
         rt.note(self.root, 1000.0, "reduced")
         d = self.root / ".last7" / "runtime"
         for name in ("econ.json", "econ.lock"):
-            self.assertEqual((d / name).stat().st_mode & 0o077, 0, name)
+            self.assertTrue(store.owner_only(d / name), name)
         (d / "econ.json").unlink()
         target = self.root / "victim.txt"
         target.write_text("keep")
@@ -334,7 +343,7 @@ class Release(Tools):
         self.assertEqual(target.read_text(), "keep")
         self.assertFalse(rt.breaker_open(self.root, 1001.0))
         self.hook(_read(self.root, LOG))
-        self.assertEqual(os.stat(next((d / "spill").iterdir())).st_mode & 0o077, 0)
+        self.assertTrue(store.owner_only(next((d / "spill").iterdir())))
 
     def test_grep_lines_containing_a_placeholder_marker_are_never_rewritten(self):
         lines = GREP.split("\n")

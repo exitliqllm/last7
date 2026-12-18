@@ -110,6 +110,7 @@ def _root(path: str):
 
 
 def _read_stdin() -> str:
+    guard.utf8_streams()
     try:
         return sys.stdin.read(guard.MAX_STDIN)
     except (OSError, ValueError, UnicodeError):

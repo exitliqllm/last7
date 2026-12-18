@@ -615,14 +615,29 @@ def claude_version() -> tuple:
     return exe, tuple(int(x) for x in m.groups()) if m else None
 
 
+def utf8_streams() -> None:
+    """Windows: the host speaks UTF-8; the default console code page would corrupt non-ASCII payloads, output and recovery paths. Shared by every hook entry point."""
+    if sys.platform != "win32":
+        return
+    try:
+        sys.stdin.reconfigure(encoding="utf-8", errors="surrogateescape")
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    except AttributeError:   # not a text stream (embedded use)
+        pass
+
+
 def _launcher_is_ours() -> bool:
     """True when `last7` on PATH is the launcher of the interpreter running this code. An older global install must never receive hook flags
-    it does not know (it would run without them): then the hook names this interpreter explicitly. Windows keeps its existing resolution."""
+    it does not know (it would run without them): then the hook names this interpreter explicitly. On Windows it must sit beside this interpreter."""
     found = shutil.which("last7")
     if not found:
         return False
-    if os.name == "nt":
-        return True
+    if os.name == "nt":   # no shebang there: the launcher is ours when it sits beside this interpreter (venv or Scripts folder)
+        try:
+            here = Path(sys.executable).resolve().parent
+            return Path(found).resolve().parent in (here, here / "Scripts")
+        except OSError:
+            return False
     try:
         with open(found, "rb") as f:
             first = f.readline(512).decode("utf-8", "replace").strip()

@@ -171,7 +171,7 @@ python3 -m venv .venv
 .venv/bin/last7 init
 ```
 
-Installing from a Git URL needs Git. macOS and Linux are the supported platforms. Windows support is deferred to a future release.
+Installing from a Git URL needs Git. macOS and Linux are the supported platforms; Windows x64 is CI-validated, not yet live-accepted: install with `scripts\install.ps1` (PowerShell 5.1 or 7; no administrator rights, no PATH or execution-policy change) and see `docs/COMPATIBILITY.md`.
 
 Examples pin the v0.9.1 tag. Drop `@v0.9.1` to track the default branch:
 

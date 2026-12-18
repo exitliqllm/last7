@@ -406,9 +406,11 @@ def _spill(root, text, now):
     path = d / (hashlib.sha256(data).hexdigest()[:24] + ".txt")
     if path.is_symlink():
         return None   # never serve or follow a link at the recovery path
-    if not path.is_file() or path.stat().st_mode & 0o077 or path.read_bytes() != data:   # a planted or altered file of the same name is replaced, never trusted
+    if not store.owner_only(d):
+        return None   # never write sensitive output into a folder that is not private (Windows cannot enforce the 0o600 creation mode)
+    if not path.is_file() or not store.owner_only(path) or path.read_bytes() != data:   # a planted or altered file of the same name is replaced, never trusted
         store.atomic_write(path, text, 0o600)
-    return path if path.read_bytes() == data and not path.stat().st_mode & 0o077 else None
+    return path if path.read_bytes() == data and store.owner_only(path) and store.owner_only(d) else None
 
 
 def stamp(view, text):

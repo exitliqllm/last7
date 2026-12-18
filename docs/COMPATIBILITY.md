@@ -49,10 +49,18 @@ Not verified in CI: a live Claude Code session (one host check of 2.1.348 on mac
 ## v0.9.0: Read/Grep reduction policies (experimental, opt-in)
 - VERIFIED LIVE (Claude Code 2.1.311, macOS, Sonnet 5.5 Ultracode, one dynamic worker): Classic and Adaptive reduce Read and Grep output with verified SHA-256 stamps and parent/worker attribution. Economics are workload-specific and mixed (`docs/EVIDENCE-0.9.0.md`).
 - TESTED WITH FIXTURES only: recovery by file read, the circuit breaker, Python 3.10 syntax (the suite itself ran on 3.14).
-- NOT VERIFIED: other models including Fable, other Claude Code versions, Windows, Codex.
+- NOT VERIFIED: other models including Fable, other Claude Code versions, Codex, and Claude Code on Windows (see Windows below).
 - Observed host limits (Bash 30,000 characters, Read 25,000 tokens, Grep 250 lines) bound where any floor can engage.
 
 ## v0.8.1 reducer, gateway and profiles
-Platform support: macOS and Linux are supported; Windows is deferred to a future release.
+Platform support: macOS and Linux are supported; Windows x64 is CI-validated (below).
+
+## Windows
+
+CI-validated (GitHub Actions `windows-latest`, x64, Python 3.10 and 3.13): the full test suite; `scripts/install.ps1` install, upgrade, failed-upgrade keep, rollback and uninstall under Windows PowerShell 5.1 and PowerShell 7 in a path with spaces and a non-ASCII character; the registered hook command run under Git Bash and `cmd.exe` as simulated hook payloads (byte-exact, CRLF-preserving recovery; compound, `bash -c` and piped commands pass through unchanged); retained output is checked against the Windows access list (current user, SYSTEM, Administrators only; a widened folder is detected and repaired).
+
+Not verified: a live Claude Code session on Windows (the hook payloads above are simulated, not produced by the host); Windows ARM64; WSL2 (not tested; it is Linux, but no WSL2 evidence exists); PowerShell as the hook shell.
+
+Limits by design: the Gateway stands down on Windows. Only the Bash tool is reduced, so PowerShell-tool commands pass through unchanged. A `cd` to a drive-letter path (`cd C:/x && git log`) is not in the reducible grammar and stays native. The installer never edits PATH, the execution policy or Claude settings; it prints the folder to add. The `benchmarks/` research harness is not run on Windows.
 
 Verified on Claude Code 2.1.311, macOS, Python 3.10+ (tests run on 3.14). The reducer and gateway were measured only with the `Bash` tool on `git diff` review workloads; the gateway recognizes `git diff`, `git log` and `pytest` only. Other operating systems, Claude Code versions and other agents are untested for these features; hook behavior may change between Claude Code releases, and every feature fails open.

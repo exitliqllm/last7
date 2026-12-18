@@ -119,8 +119,17 @@ def note(root, now, event):
             return
         lock = os.open(lp, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
         try:
-            import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            if os.name == "nt":
+                import msvcrt
+                for _ in range(200):
+                    try:
+                        msvcrt.locking(lock, msvcrt.LK_NBLCK, 1)
+                        break
+                    except OSError:
+                        time.sleep(0.01)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX)
         except (ImportError, OSError):
             pass
         st = _econ_load(root, now)

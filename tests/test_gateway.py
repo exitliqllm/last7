@@ -83,6 +83,7 @@ class Recognition(unittest.TestCase):
         self.assertIsNone(gateway.parse("git diff " + "a" * 500))
 
 
+@unittest.skipIf(os.name == "nt", POSIX_GATEWAY)
 class Rewrite(Env):
     def pl(self, cmd="git diff a b", **extra):
         return {"tool_name": "Bash", "tool_input": {"command": cmd, "timeout": 5000, "description": "d", **extra}, "cwd": str(self.proj)}
@@ -402,3 +403,14 @@ class EndToEnd(Env):
         self.assertIn("[LAST7 gateway: original %d bytes" % len(out), p.stdout)
         self.assertLess(len(p.stdout), reduce.HOST_LIMIT)
         self.assertEqual(self.calls(), 1)
+
+
+@unittest.skipUnless(os.name == "nt", "Windows only")
+class WindowsStandDown(Env):
+    def test_the_gateway_never_rewrites_on_windows(self):
+        pl = {"tool_name": "Bash", "tool_input": {"command": "git diff a b"}, "cwd": str(self.proj)}
+        self.assertIsNone(gateway.rewrite(pl, self.proj))
+
+
+if __name__ == "__main__":
+    unittest.main()

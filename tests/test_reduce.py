@@ -12,7 +12,6 @@ from last7 import guard, reduce, store
 NOISE = "\n".join(f"compiling module_{i} ok" for i in range(900))
 
 
-NO_REDUCTION = "output reduction is unsupported on Windows: the owner-only spill file cannot be verified"
 
 
 def _payload(root, stdout, name="PostToolUse", tool="Bash", **resp):
@@ -36,10 +35,12 @@ class Reducer(unittest.TestCase):
         return json.loads(out).get("hookSpecificOutput", {}).get("updatedToolOutput") if out else None
 
     @unittest.skipUnless(os.name == "nt", "Windows-only behaviour")
-    def test_windows_leaves_output_unchanged(self):
-        self.assertIsNone(self.run_hook(_payload(self.root, NOISE)))
+    def test_windows_reduces_and_keeps_the_original(self):
+        got = self.run_hook(_payload(self.root, NOISE))
+        self.assertIsNotNone(got)
+        self.assertIn("Full output: ", got["stdout"])
+        self.assertIn(NOISE, [p.read_bytes().decode("utf-8") for p in self.root.glob(".last7/runtime/spill/*.txt")])
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_buried_critical_lines_kept_and_exact_recovery(self):
         lines = NOISE.split("\n")
         lines[400] = "FAILED tests/test_x.py::test_a - AssertionError: 3 != 4"
@@ -55,8 +56,11 @@ class Reducer(unittest.TestCase):
         self.assertEqual(res["stderr"], "")
         path = Path(view.rsplit("Full output: ", 1)[1].rstrip("]"))
         self.assertEqual(path.read_text(), text)  # byte-exact recovery incl. the hidden line
-        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
+        if os.name == "nt":   # no mode bits: the access list must be private
+            self.assertTrue(store.owner_only(path) and store.owner_only(path.parent))
+        else:
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
         self.assertEqual(path.parent, store.runtime_dir(self.root, "spill"))  # project-isolated
 
     def test_untouched_cases(self):
@@ -74,7 +78,6 @@ class Reducer(unittest.TestCase):
         ):
             self.assertIsNone(self.run_hook(raw), raw[:60])
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_kill_switch_and_conflicting_hook(self):
         raw = _payload(self.root, NOISE)
         with mock.patch.dict(os.environ, {reduce.KILL_ENV: "1"}):
@@ -100,7 +103,6 @@ class Reducer(unittest.TestCase):
         self.assertFalse(any("--reduce" in h["command"] for g in json.loads(plain["new_text"])["hooks"]["PostToolUse"] for h in g["hooks"]))
         self.assertEqual(guard.handle_hook(_payload(self.root, NOISE)), "")  # off unless opted in
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_spill_bounds_and_expiry(self):
         d = store._make(self.root, "spill")
         old = d / "old.txt"
@@ -135,7 +137,6 @@ class LiveProofPrep(unittest.TestCase):
 
 
 class FailOpen(Reducer):
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_unwritable_spill_and_internal_error_fail_open(self):
         raw = _payload(self.root, NOISE)
         with mock.patch.object(store, "_make", side_effect=OSError("denied")):
@@ -144,7 +145,6 @@ class FailOpen(Reducer):
             self.assertEqual(guard.handle_hook(raw, reduce=True), "")
         self.assertIsNotNone(self.run_hook(raw))  # and works again once the fault is gone
 
-    @unittest.skipIf(os.name == "nt", NO_REDUCTION)
     def test_integrity_verifier_detects_tampering(self):
         from benchmarks import measure
         res = self.run_hook(_payload(self.root, NOISE))
