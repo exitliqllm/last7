@@ -39,7 +39,7 @@ class Reducer(unittest.TestCase):
         got = self.run_hook(_payload(self.root, NOISE))
         self.assertIsNotNone(got)
         self.assertIn("Full output: ", got["stdout"])
-        self.assertIn(NOISE, [p.read_text(encoding="utf-8", newline="") for p in self.root.glob(".last7/runtime/spill/*.txt")])
+        self.assertIn(NOISE, [p.read_bytes().decode("utf-8") for p in self.root.glob(".last7/runtime/spill/*.txt")])
 
     def test_buried_critical_lines_kept_and_exact_recovery(self):
         lines = NOISE.split("\n")
