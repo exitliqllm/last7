@@ -90,8 +90,89 @@ def runtime_dir(root: Path, sub: str = "") -> Path:
 
 def _make(root: Path, sub: str = "") -> Path:
     """Create (if needed) and return .last7/runtime[/sub]."""
-    _safe_dir(root, "runtime", create=True)
+    base = _safe_dir(root, "runtime", create=True)
+    if os.name == "nt":
+        harden(base)
     return _safe_dir(root, "runtime", *([sub] if sub else []), create=True)
+
+
+# ---- owner-only storage. POSIX: no group/other mode bits. Windows has no such bits; the access list is read and set instead.
+_SYSTEM_SIDS = {"S-1-5-18", "S-1-5-32-544"}   # LocalSystem and Administrators: the Windows counterpart of root
+
+
+def _win_sids(path: Path):
+    """(current user SID, set of SIDs the path's access list grants access to), or None when it cannot be read. Reads only; no subprocess."""
+    import ctypes
+    from ctypes import c_void_p, c_wchar_p, c_ulong, byref, string_at
+    adv, k32 = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetCurrentProcess.restype = c_void_p
+    k32.LocalFree.argtypes = [c_void_p]
+    adv.OpenProcessToken.argtypes = [c_void_p, c_ulong, c_void_p]
+    adv.GetTokenInformation.argtypes = [c_void_p, c_ulong, c_void_p, c_ulong, c_void_p]
+    adv.ConvertSidToStringSidW.argtypes = [c_void_p, c_void_p]
+    adv.GetNamedSecurityInfoW.argtypes = [c_wchar_p, c_ulong, c_ulong, c_void_p, c_void_p, c_void_p, c_void_p, c_void_p]
+    k32.CloseHandle.argtypes = [c_void_p]
+
+    def text(sid):
+        buf = c_void_p()
+        if not adv.ConvertSidToStringSidW(sid, byref(buf)):
+            return None
+        try:
+            return ctypes.wstring_at(buf.value)
+        finally:
+            k32.LocalFree(buf)
+    token = c_void_p()
+    if not adv.OpenProcessToken(k32.GetCurrentProcess(), 8, byref(token)):   # TOKEN_QUERY
+        return None
+    try:
+        buf = ctypes.create_string_buffer(1024)
+        if not adv.GetTokenInformation(token, 1, buf, 1024, byref(c_ulong())):   # TokenUser
+            return None
+        user = text(c_void_p.from_buffer(buf).value)
+    finally:
+        k32.CloseHandle(token)
+    dacl, sd = c_void_p(), c_void_p()
+    if adv.GetNamedSecurityInfoW(str(path), 1, 4, None, None, byref(dacl), None, byref(sd)) != 0:   # SE_FILE_OBJECT, DACL_SECURITY_INFORMATION
+        return None
+    try:
+        if not dacl.value:
+            return user, {"S-1-1-0"}   # no list at all: everyone
+        head = string_at(dacl.value, 8)
+        count, offset, granted = int.from_bytes(head[4:6], "little"), 8, set()
+        for _ in range(count):
+            ace = string_at(dacl.value + offset, 8)
+            size = int.from_bytes(ace[2:4], "little")
+            if ace[0] != 0:   # anything but a plain "allow" entry: not provably private
+                granted.add("unrecognized-ace-%d" % ace[0])
+            else:
+                granted.add(text(dacl.value + offset + 8))
+            offset += size
+        return user, granted
+    finally:
+        k32.LocalFree(sd)
+
+
+def owner_only(path) -> bool:
+    """True when only the current user (and the system's own administrators) can access `path`."""
+    path = Path(path)
+    if os.name != "nt":
+        return not path.stat().st_mode & 0o077
+    try:
+        got = _win_sids(path)
+    except Exception:  # noqa: BLE001 - cannot verify: not private
+        return False
+    return bool(got) and got[0] is not None and got[1] <= ({got[0]} | _SYSTEM_SIDS)
+
+
+def harden(path: Path) -> None:
+    """Windows: drop inherited access and grant the current user alone, for the folder and everything created in it. Idempotent; no-op elsewhere."""
+    if os.name != "nt" or owner_only(path):
+        return
+    import subprocess
+    got = _win_sids(path)
+    if not got or not got[0]:
+        return
+    subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{got[0]}:(OI)(CI)F"], capture_output=True, timeout=20)
 
 
 def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:
@@ -100,7 +181,7 @@ def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:
     tmp = path.with_name(f".{path.name}.{os.urandom(4).hex()}.tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:   # newline="": Windows must not turn \n into \r\n, or a retained original stops matching its hash
             fh.write(data)
         _retry(lambda: os.replace(tmp, path))
     finally:

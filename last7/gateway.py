@@ -240,6 +240,8 @@ def rewrite(payload, root):
             return None
         if disabled(root):
             return stand("disabled")
+        if os.name == "nt":
+            return stand("unsupported_platform")   # relies on process groups and `ps`: commands run unchanged
         if ti.get("run_in_background") or ti.get("dangerouslyDisableSandbox") or payload.get("permission_mode") in ("bypassPermissions", "dontAsk"):
             return stand("mode_or_background")
         if not parse(ti["command"]):

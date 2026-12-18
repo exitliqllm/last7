@@ -35,6 +35,35 @@ jobs:
       - name: Install, upgrade, hook, rollback and uninstall
         run: sh scripts/ci-lifecycle.sh
       - run: python -m last7 bench --iterations 50
+  windows:
+    name: test (windows-latest x64, ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    runs-on: windows-latest   # x86_64; Windows ARM64 is not tested
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Verify native architecture
+        shell: pwsh
+        run: |
+          python -c "import platform, struct; print(platform.machine(), struct.calcsize('P') * 8)"
+          if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "not x64: $env:PROCESSOR_ARCHITECTURE" }
+          if ((python -c "import platform; print(platform.machine())") -ne 'AMD64') { throw 'Python is not x64' }
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests -v
+      - run: python -m unittest discover -s benchmarks -t . -v
+      - run: last7 --version
+      - name: Installer lifecycle, Windows PowerShell 5.1 (install, upgrade, failed upgrade, hook under Git Bash and cmd, rollback, uninstall)
+        shell: powershell
+        run: .\scripts\ci-lifecycle.ps1 -Tag ps51
+      - name: Installer lifecycle, PowerShell 7
+        shell: pwsh
+        run: .\scripts\ci-lifecycle.ps1 -Tag ps7
   docker-grading:
     runs-on: ubuntu-latest
     steps:

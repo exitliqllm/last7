@@ -6,6 +6,12 @@ _HOOK_FLAGS = {"--inject-context", "--observe-only", "--optimize", "--reduce", "
 def _hook_fast(argv):
     """`guard hook [flags]` is the hot path: skip the CLI's import tree. Anything unusual falls back to the full CLI."""
     from . import guard
+    if sys.platform == "win32":   # the host speaks UTF-8; the default console code page would corrupt non-ASCII output and recovery paths
+        try:
+            sys.stdin.reconfigure(encoding="utf-8", errors="surrogateescape")
+            sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+        except AttributeError:   # not a text stream (embedded use)
+            pass
     flags = set(argv[2:])
     try:
         raw = sys.stdin.read(guard.MAX_STDIN)

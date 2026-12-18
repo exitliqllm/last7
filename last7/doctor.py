@@ -24,7 +24,10 @@ def install_checks() -> list:
     if cmd:
         out.append(("ok", f"`last7` command found: {cmd}"))
     else:
-        out.append(("warn", "`last7` is not on your PATH. Fix: add ~/.local/bin to it (`export PATH=\"$HOME/.local/bin:$PATH\"` in your shell profile, then open a new terminal), or use `python3 -m last7`."))
+        if platform.system() == "Windows":
+            out.append(("warn", "`last7` is not on your PATH. Fix: add the folder of last7.cmd (printed by the installer) to your user PATH and open a new terminal, or use `py -m last7`."))
+        else:
+            out.append(("warn", "`last7` is not on your PATH. Fix: add ~/.local/bin to it (`export PATH=\"$HOME/.local/bin:$PATH\"` in your shell profile, then open a new terminal), or use `python3 -m last7`."))
     sysname, mac = platform.system(), platform.mac_ver()[0]
     if sysname == "Darwin" and not mac:
         out.append(("warn", "this Python reports no macOS version (seen in Homebrew Python 3.13.18 / 3.15.2 on macOS 26; it breaks pip's certificate store). Fix: use another Python, e.g. python.org 3.14: `sh scripts/install.sh`."))
