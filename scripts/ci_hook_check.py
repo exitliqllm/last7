@@ -8,7 +8,7 @@ from last7 import store
 
 proj = work / ("project with spaces \u00fc\u00f1\u00ef")
 proj.mkdir(parents=True)
-env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ["PATH"], "PYTHONUTF8": "1"}
+env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ["PATH"]}   # no PYTHONUTF8: the hook itself must cope with the default code page
 last7 = str(Path(bin_dir) / "last7.exe")   # Windows resolves a bare program name with the parent's PATH, not env=
 
 

@@ -77,9 +77,11 @@ if ($LASTEXITCODE -ne 0) { Fail "pip could not install $Src (check your network)
 $exe = Join-Path $Dest 'Scripts\last7.exe'
 & $exe --version 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'the new build does not run' }
+try {   # publishing the launcher is part of the install: on failure the previous install is restored
+    New-Item -ItemType Directory -Force -Path $Bin -ErrorAction Stop | Out-Null
+    Copy-Item -LiteralPath $exe -Destination (Join-Path $Bin 'last7.exe') -Force -ErrorAction Stop
+} catch { Fail "could not write the launcher to $Bin ($($_.Exception.Message))" }
 if (Test-Path -LiteralPath "$Dest.prev") { Remove-Item -LiteralPath "$Dest.prev" -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $Bin | Out-Null
-Copy-Item -LiteralPath $exe -Destination (Join-Path $Bin 'last7.exe') -Force
 $ver = (& $exe --version) -replace '^LAST7 ', ''
 $pv = & $venvPy -c "import sys; print('%d.%d' % sys.version_info[:2])"
 Say "LAST7 $ver installed (Python $pv)."
